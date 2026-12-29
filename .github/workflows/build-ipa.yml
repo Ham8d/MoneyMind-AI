@@ -59,7 +59,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.0-beta"
-          NOTES="MoneyMind AI v2.0.0 — تصميم iOS 27 Liquid Glass + الشعار الرسمي الجديد + ذكاء اصطناعي OpenAI (Whisper + GPT) عبر Keychain مع احتياطي Apple Speech المحلي + مراجعة وتعديل فوري للعمليات الصوتية + إعدادات متقدمة (الميزانية الشهرية، إدارة التصنيفات، تصدير CSV، Face ID، والذاكرة المالية)."
+          NOTES="MoneyMind AI v2.0.1 — تصميم iOS 27 Liquid Glass + الشعار الرسمي الجديد بكل الصفحات + محرك Apple Speech مطوّر لفهم اللهجة العراقية والفصحى بدون مفاتيح خارجية + مراجعة وتعديل فوري للعمليات الصوتية مع زر ×1000 السريع + إعدادات متقدمة (الميزانية الشهرية، إدارة التصنيفات، تصدير CSV، Face ID، والذاكرة المالية)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --notes "$NOTES"
             gh release upload "$TAG" ios/MoneyMindAI/build/MoneyMindAI.ipa --clobber

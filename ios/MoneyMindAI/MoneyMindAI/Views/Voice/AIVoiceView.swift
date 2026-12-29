@@ -4,7 +4,6 @@ struct AIVoiceView: View {
     @Environment(AppState.self) private var appState
     @State private var viewModel = VoiceViewModel()
     @State private var showingManualAdd = false
-    @State private var showingAISettings = false
 
     private let examplePhrases = [
         "صرفت ٢٥ ألف للبنزين",
@@ -14,17 +13,13 @@ struct AIVoiceView: View {
         "صرفت 15 ألف غداء و25 ألف بنزين"
     ]
 
-    private var isOpenAIActive: Bool {
-        DirectOpenAIService.shared.isConfigured
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    // Header with Brand Logo & Live AI Engine Pill
+                    // Header with Brand Logo & Apple Speech Liquid Glass Pill
                     VStack(spacing: 10) {
-                        BrandLogoView(size: 52, showGlow: viewModel.phase == .listening || isOpenAIActive)
+                        BrandLogoView(size: 52, showGlow: viewModel.phase == .listening)
 
                         Text("التسجيل الصوتي الذكي")
                             .font(.system(size: 24, weight: .bold))
@@ -35,24 +30,16 @@ struct AIVoiceView: View {
                             .foregroundStyle(MoneyMindTheme.textSecondary)
                             .multilineTextAlignment(.center)
 
-                        Button {
-                            AppPreferences.triggerImpact(.light)
-                            showingAISettings = true
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: isOpenAIActive ? "sparkles" : "waveform.circle.fill")
-                                    .font(.system(size: 12, weight: .bold))
-                                Text(isOpenAIActive ? "OpenAI مفعّل • Whisper + GPT" : "Apple Speech • اضغط لتفعيل OpenAI")
-                                    .font(.system(size: 12, weight: .semibold))
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 10, weight: .bold))
-                            }
-                            .foregroundStyle(isOpenAIActive ? MoneyMindTheme.income : MoneyMindTheme.accent)
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 7)
-                            .liquidGlassPill(tint: isOpenAIActive ? MoneyMindTheme.income : MoneyMindTheme.accent)
+                        HStack(spacing: 6) {
+                            Image(systemName: "waveform.circle.fill")
+                                .font(.system(size: 12, weight: .bold))
+                            Text("Apple Speech • اللهجة العراقية والفصحى")
+                                .font(.system(size: 12, weight: .semibold))
                         }
-                        .buttonStyle(.plain)
+                        .foregroundStyle(MoneyMindTheme.accent)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 7)
+                        .liquidGlassPill(tint: MoneyMindTheme.accent)
                     }
                     .padding(.top, 8)
 
@@ -140,17 +127,6 @@ struct AIVoiceView: View {
             }
             .sheet(isPresented: $showingManualAdd) {
                 TransactionEditorSheet(mode: .create)
-            }
-            .sheet(isPresented: $showingAISettings) {
-                NavigationStack {
-                    AISettingsView()
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button("تم") { showingAISettings = false }
-                                    .fontWeight(.bold)
-                            }
-                        }
-                }
             }
         }
     }

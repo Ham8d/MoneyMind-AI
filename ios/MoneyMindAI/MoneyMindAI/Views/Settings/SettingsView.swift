@@ -18,10 +18,6 @@ struct SettingsView: View {
         BiometricAuthManager.shared.availableBiometric
     }
 
-    private var isOpenAIActive: Bool {
-        DirectOpenAIService.shared.isConfigured
-    }
-
     private var csvExportText: String {
         LocalFinanceStore.shared.exportTransactionsCSV()
     }
@@ -33,35 +29,27 @@ struct SettingsView: View {
                     // 1. iOS 27 Liquid Glass Profile & Brand Card
                     profileHeroCard
 
-                    // 2. AI & Voice Section
-                    settingsSection(title: "الذكاء الاصطناعي والصوت", icon: "sparkles") {
-                        NavigationLink {
-                            AISettingsView()
-                        } label: {
-                            HStack(spacing: 12) {
-                                settingsIcon("cpu.fill", tint: MoneyMindTheme.accent)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("محرك الذكاء الاصطناعي (OpenAI)")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text(isOpenAIActive ? "Whisper + \(AppPreferences.openAIModel) مفعّل" : "اضغط لإضافة مفتاح OpenAI")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                                }
-                                Spacer()
-                                Text(isOpenAIActive ? "مفعّل" : "محلي")
-                                    .font(.system(size: 11.5, weight: .bold))
-                                    .foregroundStyle(isOpenAIActive ? MoneyMindTheme.income : MoneyMindTheme.accent)
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 4)
-                                    .background(isOpenAIActive ? MoneyMindTheme.incomeSoft : MoneyMindTheme.accentSoft)
-                                    .clipShape(Capsule())
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textTertiary)
+                    // 2. Voice Engine & Financial Memory Section
+                    settingsSection(title: "الصوت والذاكرة المالية", icon: "waveform") {
+                        HStack(spacing: 12) {
+                            settingsIcon("waveform.circle.fill", tint: MoneyMindTheme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("محرك الصوت والفهم العراقي")
+                                    .font(.system(size: 14.5, weight: .semibold))
+                                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                                Text("Apple Speech محلي ومجاني بدون مفاتيح خارجية")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(MoneyMindTheme.textSecondary)
                             }
+                            Spacer()
+                            Text("نشط")
+                                .font(.system(size: 11.5, weight: .bold))
+                                .foregroundStyle(MoneyMindTheme.income)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(MoneyMindTheme.incomeSoft)
+                                .clipShape(Capsule())
                         }
-                        .buttonStyle(.plain)
 
                         Divider().overlay(MoneyMindTheme.hairline)
 
@@ -74,7 +62,7 @@ struct SettingsView: View {
                                     Text("الذاكرة المالية الشخصية")
                                         .font(.system(size: 14.5, weight: .semibold))
                                         .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text("\(stats.memoriesCount) قاعدة محفوظة لتصنيف المتاجر")
+                                    Text("\(stats.memoriesCount) قاعدة محفوظة لفهم متاجرك وتفضيلاتك")
                                         .font(.system(size: 12))
                                         .foregroundStyle(MoneyMindTheme.textSecondary)
                                 }
@@ -333,7 +321,7 @@ struct SettingsView: View {
                                 .font(.system(size: 14.5, weight: .semibold))
                                 .foregroundStyle(MoneyMindTheme.textPrimary)
                             Spacer()
-                            Text("2.0.0")
+                            Text("2.0.1")
                                 .font(.system(size: 13.5, weight: .bold, design: .rounded))
                                 .foregroundStyle(MoneyMindTheme.textSecondary)
                         }

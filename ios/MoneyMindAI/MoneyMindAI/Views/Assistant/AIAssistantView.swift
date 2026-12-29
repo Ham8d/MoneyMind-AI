@@ -158,15 +158,15 @@ struct AIAssistantView: View {
 
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(DirectOpenAIService.shared.isConfigured ? MoneyMindTheme.income : MoneyMindTheme.accent)
+                        .fill(MoneyMindTheme.income)
                         .frame(width: 7, height: 7)
-                    Text(DirectOpenAIService.shared.isConfigured ? "مدعوم بـ OpenAI + بياناتك الحقيقية" : "محرك التحليل المالي الحقيقي")
+                    Text("محرك التحليل المالي الحقيقي • سريع ومجاني")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(DirectOpenAIService.shared.isConfigured ? MoneyMindTheme.income : MoneyMindTheme.accent)
+                        .foregroundStyle(MoneyMindTheme.income)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
-                .liquidGlassPill(tint: DirectOpenAIService.shared.isConfigured ? MoneyMindTheme.income : MoneyMindTheme.accent)
+                .liquidGlassPill(tint: MoneyMindTheme.income)
 
                 Text("جميع الإجابات تُحسب برمجياً من بياناتك الحقيقية، ويمكنك أيضاً تعليمه تصنيفات المتاجر مثل: «مطعم أبو علي يصنف ضمن المطاعم».")
                     .font(.system(size: 13.5))

@@ -184,7 +184,7 @@ struct DashboardView: View {
                         Text("سجّل بالصوت")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.white)
-                        Text(DirectOpenAIService.shared.isConfigured ? "ذكاء OpenAI" : "باللهجة العراقية")
+                        Text("باللهجة العراقية")
                             .font(.system(size: 11.5))
                             .foregroundStyle(.white.opacity(0.88))
                     }

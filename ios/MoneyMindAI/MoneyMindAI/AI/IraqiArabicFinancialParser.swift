@@ -138,9 +138,10 @@ enum IraqiArabicFinancialParser {
             safeInput = safeInput.replacingOccurrences(of: #"(\d),(\d{3})(?!\d)"#, with: "$1$2", options: .regularExpression)
         }
 
-        // Split on Arabic comma, semicolon, newline, non-numeric ASCII comma, Iraqi connectors, or "و" before an action verb
-        let verbPattern = #"(?:سجل|سجلي|اضف|أضف|ضيف|اشتريت|شريت|دفعت|صرفت|انطيت|سددت|اخذت|أخذت|عبيت|فولت|تغديت|اتغديت|تعشيت|اتعشيت|تريكت|فطرت|شربت|حجزت|استلمت|قبضت|حصلت|اجاني|أجاني|اجتني|أجتني|نزل|حولولي|ربحت)"#
-        let pattern = #"(?:\s*[،\n؛;]\s*|(?<!\d)\s*,\s*(?!\d)|\s+(?:وبعدين|وهمين|وهم|وكذلك)\s+|\s+و(?="# + verbPattern + #"(?:\s|$)))"#
+        // Split on Arabic comma, semicolon, newline, non-numeric ASCII comma, Iraqi connectors,
+        // "و" before an action verb, OR "و" before a new numeric amount preceded by a non-number word (e.g. "15 ألف غداء و25 ألف بنزين")
+        let verbPattern = #"(?:سجل|سجلي|اضف|أضف|ضيف|اشتريت|شريت|دفعت|صرفت|انطيت|سددت|اخذت|أخذت|كلفني|كلفتني|عبيت|فولت|تغديت|اتغديت|تعشيت|اتعشيت|تريكت|فطرت|شربت|حجزت|استلمت|قبضت|حصلت|اجاني|أجاني|اجتني|أجتني|نزل|حولولي|ربحت)"#
+        let pattern = #"(?:\s*[،\n؛;]\s*|(?<!\d)\s*,\s*(?!\d)|\s+(?:وبعدين|وهمين|وهم|وكذلك)\s+|\s+و(?="# + verbPattern + #"(?:\s|$))|(?<!مليون)(?<!ملايين)(?<!الف)(?<!ألف)(?<!الاف)(?<!آلاف)\s+و(?=\s*\d+(?:\.\d+)?\s*(?:الف|ألف|الاف|آلاف|تالاف|مليون|دينار|دولار)))"#
 
         guard let regex = try? NSRegularExpression(pattern: pattern) else {
             return [safeInput]
@@ -187,7 +188,7 @@ enum IraqiArabicFinancialParser {
 
     private static func detectType(in norm: String) -> TransactionType {
         let incomeRegex = #"(استلمت|راتب|راتبي|معاش|قبضت|حصلت|اجاني|اجتني|انطوني|نزل الراتب|حولولي|دخل|مكافا|ارباح|ربحت|من العمل|من الشغل|ايراد|بعت)"#
-        let expenseRegex = #"(صرفت|دفعت|اشتريت|شريت|انطيت|سددت|عبيت|فولت|تغديت|اتغديت|تعشيت|اتعشيت|تريكت|فطرت|حجزت)"#
+        let expenseRegex = #"(صرفت|دفعت|اشتريت|شريت|انطيت|سددت|حولت|كلفني|كلفتني|عبيت|فولت|تغديت|اتغديت|تعشيت|اتعشيت|تريكت|فطرت|حجزت)"#
 
         let hasIncome = matches(incomeRegex, in: norm)
         let hasExpense = matches(expenseRegex, in: norm)
@@ -201,7 +202,15 @@ enum IraqiArabicFinancialParser {
     // MARK: - Compositional Iraqi Arabic & Numeric Amount Parser
 
     static func parseAmount(in norm: String) -> ParsedAmount? {
-        // 1. Iraqi USD slang ("ورقة" = $100)
+        // 1. Iraqi USD slang ("شدة" = $10,000, "ورقة" = $100)
+        if let m = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:شدات|شده)"#, in: norm),
+           let n = Double(m.replacingOccurrences(of: ",", with: "")), n > 0 {
+            return ParsedAmount(amount: n * 10_000, currencyOverride: "USD")
+        }
+        if matches(#"شدتين"#, in: norm) { return ParsedAmount(amount: 20_000, currencyOverride: "USD") }
+        if matches(#"نص[ف]?\s*شده"#, in: norm) { return ParsedAmount(amount: 5_000, currencyOverride: "USD") }
+        if matches(#"(?:^|\s|بـ|ب)شده(?:\s|$)"#, in: norm) { return ParsedAmount(amount: 10_000, currencyOverride: "USD") }
+
         if let m = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:اوراق|ورقات|ورقه)\s*و\s*نص[ف]?"#, in: norm),
            let n = Double(m.replacingOccurrences(of: ",", with: "")), n > 0 {
             return ParsedAmount(amount: (n + 0.5) * 100, currencyOverride: "USD")
@@ -218,9 +227,9 @@ enum IraqiArabicFinancialParser {
         if matches(#"(?:^|\s|بـ|ب)ورقه(?:\s|$)"#, in: norm) { return ParsedAmount(amount: 100, currencyOverride: "USD") }
 
         // 2. Numeric + million ("1.5 مليون", "2 مليون ونص", "1 مليون و 250 الف")
-        if let m1 = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)\s*و\s*(\d+(?:[.,]\d+)?)\s*(?:الف|الاف)"#, in: norm),
+        if let m1 = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)\s*و\s*(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|تالاف)"#, in: norm),
            let millions = Double(m1.replacingOccurrences(of: ",", with: "")) {
-            let regex = try? NSRegularExpression(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)\s*و\s*(\d+(?:[.,]\d+)?)\s*(?:الف|الاف)"#)
+            let regex = try? NSRegularExpression(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)\s*و\s*(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|تالاف)"#)
             if let match = regex?.firstMatch(in: norm, range: NSRange(norm.startIndex..., in: norm)),
                match.numberOfRanges > 2,
                let r2 = Range(match.range(at: 2), in: norm),
@@ -241,16 +250,16 @@ enum IraqiArabicFinancialParser {
             return ParsedAmount(amount: base * 1_000_000, currencyOverride: nil)
         }
 
-        // 3. Numeric + thousand ("25 الف", "25 الف ونص", "25 الف وربع", "10الاف", "25k")
-        if let m = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف)\s*و\s*نص[ف]?"#, in: norm),
+        // 3. Numeric + thousand ("25 الف", "25 الف ونص", "25 الف وربع", "10الاف", "5 تالاف", "25k")
+        if let m = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف|تالاف)\s*و\s*نص[ف]?"#, in: norm),
            let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
             return ParsedAmount(amount: (base + 0.5) * 1_000, currencyOverride: nil)
         }
-        if let m = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف)\s*و\s*ربع"#, in: norm),
+        if let m = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف|تالاف)\s*و\s*ربع"#, in: norm),
            let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
             return ParsedAmount(amount: (base + 0.25) * 1_000, currencyOverride: nil)
         }
-        if let m = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف|k(?:\s|$))"#, in: norm),
+        if let m = firstGroup(#"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف|تالاف|k(?:\s|$))"#, in: norm),
            let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
             return ParsedAmount(amount: base * 1_000, currencyOverride: nil)
         }
@@ -260,8 +269,8 @@ enum IraqiArabicFinancialParser {
             return ParsedAmount(amount: spoken, currencyOverride: nil)
         }
 
-        // 5. Standalone digits (e.g. "25000", "75,000", "50 دولار", "500 دينار")
-        if let m = firstGroup(#"(?:^|\s|بـ|ب)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?=\s|$|دينار|دولار|ريال|درهم|يورو)"#, in: norm),
+        // 5. Standalone digits (e.g. "25000", "75,000", "50 دولار", "500 دينار", "بـ 25000.")
+        if let m = firstGroup(#"(?:^|\s|بـ|ب)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?=\s|$|[.,،؛!?]|دينار|دولار|ريال|درهم|يورو)"#, in: norm),
            let val = Double(m.replacingOccurrences(of: ",", with: "")), val > 0 {
             return ParsedAmount(amount: val, currencyOverride: nil)
         }
@@ -312,7 +321,13 @@ enum IraqiArabicFinancialParser {
             "ستميه": 600, "ستمايه": 600,
             "سبعميه": 700, "سبعمايه": 700,
             "ثمانميه": 800, "تمنميه": 800, "ثمانمايه": 800,
-            "تسعميه": 900, "تسعمايه": 900
+            "تسعميه": 900, "تسعمايه": 900,
+            // Merged Iraqi spoken thousands frequently transcribed by Apple Speech
+            "ثلاثتالاف": 3_000, "تلتالاف": 3_000, "تلاثتالاف": 3_000,
+            "اربعتالاف": 4_000, "خمستالاف": 5_000, "خمسهتالاف": 5_000,
+            "ستالاف": 6_000, "ستتالاف": 6_000, "سبعتالاف": 7_000,
+            "تمنتالاف": 8_000, "ثمانتالاف": 8_000, "تسعتالاف": 9_000,
+            "عشرتالاف": 10_000, "عشرهتالاف": 10_000
         ]
 
         var total: Double = 0
@@ -324,10 +339,10 @@ enum IraqiArabicFinancialParser {
         for rawTok in rawTokens {
             // Strip leading "ب" or "و" attached to number words (e.g. "بعشره" -> "عشره", "وعشرين" -> "عشرين", "ونص" -> "نص")
             var tok = rawTok
-            if numberValues[tok] == nil && tok != "الف" && tok != "الاف" && tok != "الفين" && tok != "مليون" && tok != "مليونين" && tok != "نص" && tok != "نصف" && tok != "ربع" {
+            if numberValues[tok] == nil && tok != "الف" && tok != "الاف" && tok != "تالاف" && tok != "الفين" && tok != "مليون" && tok != "مليونين" && tok != "نص" && tok != "نصف" && tok != "ربع" {
                 if (tok.hasPrefix("ب") || tok.hasPrefix("و")) && tok.count > 2 {
                     let stripped = String(tok.dropFirst())
-                    if numberValues[stripped] != nil || ["الف", "الاف", "الفين", "مليون", "مليونين", "نص", "نصف", "ربع"].contains(stripped) {
+                    if numberValues[stripped] != nil || ["الف", "الاف", "تالاف", "الفين", "مليون", "مليونين", "نص", "نصف", "ربع"].contains(stripped) {
                         tok = stripped
                     }
                 }
@@ -353,7 +368,12 @@ enum IraqiArabicFinancialParser {
                     foundAnyNumber = true
                 }
             } else if let val = numberValues[tok] {
-                current += val
+                if val >= 1_000 {
+                    total += val
+                    lastMultiplier = 1_000
+                } else {
+                    current += val
+                }
                 foundAnyNumber = true
             } else if tok == "نص" || tok == "نصف" {
                 if lastMultiplier > 0 {
@@ -392,7 +412,7 @@ enum IraqiArabicFinancialParser {
                 current = 0
                 lastMultiplier = 1_000
                 foundAnyNumber = true
-            } else if tok == "الف" || tok == "الاف" || tok == "الوف" {
+            } else if tok == "الف" || tok == "الاف" || tok == "الوف" || tok == "تالاف" {
                 if pendingFraction > 0 {
                     total += pendingFraction * 1_000
                     pendingFraction = 0
@@ -471,14 +491,15 @@ enum IraqiArabicFinancialParser {
         let stopTokens: Set<String> = [
             // Action verbs & time words
             "سجل", "سجلي", "اضف", "ضيف", "اكتب", "احفظ", "حط", "خلي",
-            "صرفت", "دفعت", "اشتريت", "شريت", "انطيت", "سددت", "حولت", "اخذت", "استلمت", "قبضت", "حصلت", "اجاني", "اجتني", "انطوني", "نزل", "حولولي",
-            "اليوم", "امس", "البارحه", "قبل", "يومين", "اسبوع", "اول",
+            "صرفت", "دفعت", "اشتريت", "شريت", "انطيت", "سددت", "حولت", "كلفني", "كلفتني", "اخذت", "استلمت", "قبضت", "حصلت", "اجاني", "اجتني", "انطوني", "نزل", "حولولي",
+            "اليوم", "امس", "البارحه", "قبل", "يومين", "اسبوع", "اول", "فد", "تقريبا", "حوالي",
             // Numbers & multipliers & currencies
             "واحد", "احد", "اثنين", "ثلاث", "ثلاثه", "تلاث", "تلاثه", "اربع", "اربعه", "خمس", "خمسه", "ست", "سته", "سبع", "سبعه", "ثمان", "ثمانيه", "تمن", "تسع", "تسعه",
             "عشر", "عشره", "احدعش", "دعش", "اثنعش", "طناش", "تنعش", "ثلاثطعش", "تلطعش", "اربعطعش", "خمسطعش", "سطعش", "ستطعش", "سبعطعش", "تمنطعش", "تسعطعش",
             "عشرين", "ثلاثين", "تلاثين", "اربعين", "خمسين", "ستين", "سبعين", "ثمانين", "تمانين", "تسعين",
             "ميه", "مايه", "ميتين", "ثلاثميه", "تلتميه", "اربعميه", "خمسميه", "ستميه", "سبعميه", "ثمانميه", "تمنميه", "تسعميه",
-            "الف", "الاف", "الوف", "الفين", "مليون", "ملايين", "مليونين", "نص", "نصف", "ربع", "ورقه", "ورقتين", "اوراق", "ورقات",
+            "ثلاثتالاف", "تلتالاف", "تلاثتالاف", "اربعتالاف", "خمستالاف", "ستالاف", "ستتالاف", "سبعتالاف", "تمنتالاف", "ثمانتالاف", "تسعتالاف", "عشرتالاف",
+            "الف", "الاف", "الوف", "تالاف", "الفين", "مليون", "ملايين", "مليونين", "نص", "نصف", "ربع", "ورقه", "ورقتين", "اوراق", "ورقات", "شده", "شدتين", "شدات",
             "دينار", "عراقي", "دولار", "ريال", "درهم", "يورو", "iqd", "usd",
             // Connectors & prepositions
             "و", "ب", "بـ", "على", "علي", "ل", "لـ", "في", "من", "عن", "عند", "حق", "مال", "مبلغ", "قيمه", "سعر"

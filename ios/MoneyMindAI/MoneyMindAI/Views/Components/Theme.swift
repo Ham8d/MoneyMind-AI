@@ -52,8 +52,6 @@ enum MoneyMindTheme {
 enum AppPreferences {
     private static let budgetKey = "mm_monthly_budget_limit"
     private static let hapticsKey = "mm_haptics_enabled"
-    private static let openAIModelKey = "mm_openai_model"
-    private static let speechEngineKey = "mm_speech_engine"
 
     static var monthlyBudgetLimit: Double {
         get { UserDefaults.standard.double(forKey: budgetKey) }
@@ -66,17 +64,6 @@ enum AppPreferences {
             return UserDefaults.standard.bool(forKey: hapticsKey)
         }
         set { UserDefaults.standard.set(newValue, forKey: hapticsKey) }
-    }
-
-    static var openAIModel: String {
-        get { UserDefaults.standard.string(forKey: openAIModelKey) ?? "gpt-4o-mini" }
-        set { UserDefaults.standard.set(newValue, forKey: openAIModelKey) }
-    }
-
-    /// "auto" (Whisper when OpenAI key set, else Apple Speech), "openai_whisper", or "apple_speech"
-    static var speechEngine: String {
-        get { UserDefaults.standard.string(forKey: speechEngineKey) ?? "auto" }
-        set { UserDefaults.standard.set(newValue, forKey: speechEngineKey) }
     }
 
     static func triggerImpact(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .light) {

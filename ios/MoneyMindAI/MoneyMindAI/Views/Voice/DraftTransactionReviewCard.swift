@@ -97,10 +97,28 @@ struct DraftTransactionReviewCard: View {
                 }
             }
 
-            // Quick IQD presets for instant 1-tap adjustment
+            // Quick IQD presets + x1000 helper for instant 1-tap adjustment
             if selectedCurrency == "IQD" {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
+                        if let currentVal = ArabicNumberConverter.parseDouble(from: amountText), currentVal > 0, currentVal < 1000 {
+                            Button {
+                                AppPreferences.triggerImpact(.medium)
+                                let multiplied = currentVal * 1000
+                                amountText = String(format: "%.0f", multiplied)
+                                syncChanges()
+                            } label: {
+                                Text("× 1,000 (\(Int(currentVal * 1000)))")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(MoneyMindTheme.aiGradient)
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+
                         ForEach([5000, 10000, 25000, 50000, 100000, 250000], id: \.self) { preset in
                             Button {
                                 AppPreferences.triggerImpact(.light)

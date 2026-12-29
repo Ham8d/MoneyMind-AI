@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		22CE6FB26668356C00092551 /* AIAssistantService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ED026A3BEAD11278807EE17 /* AIAssistantService.swift */; };
 		EF4F90D216102D8C6D175FB6 /* AppleSpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D9F9D6C7460CE714B58E3F /* AppleSpeechRecognizer.swift */; };
-		84DB67840815ACD130883F06 /* DirectOpenAIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCB3D112E517781AB0E63102 /* DirectOpenAIService.swift */; };
 		9A68A54F9474EE977C52475F /* FinancialMemoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69DEC98D416B65750EB31257 /* FinancialMemoryService.swift */; };
 		A51DA3173935CB58F840D999 /* IraqiArabicFinancialParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C70AFEB256472387033EF8C2 /* IraqiArabicFinancialParser.swift */; };
 		25DEB903053E433501A76BC2 /* VoiceProcessingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB284CDEC751B2CF7FEFC3F0 /* VoiceProcessingService.swift */; };
@@ -56,7 +55,6 @@
 		022765795C243792908C7F9E /* DashboardSummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0354952C61A56891287FCFC /* DashboardSummaryCard.swift */; };
 		D856AE59839B6CCD4A9CF72E /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AC08B34718554FDBFE3046A /* DashboardView.swift */; };
 		C8274003BAEED24EF97125F9 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD3081C168BA6099C489F9F0 /* MainTabView.swift */; };
-		6C931DAC8EC89F6C437D5915 /* AISettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2EB22688625C009546BBBE5 /* AISettingsView.swift */; };
 		F283AB452AEED022DC316198 /* CategoriesManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923B13D9B5E7F9078798ED6F /* CategoriesManagerView.swift */; };
 		D42586F94A86D9227083520D /* DeveloperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C95677F6E57CC302322BAF68 /* DeveloperView.swift */; };
 		2C920E06968CB6150A3E73D0 /* FinancialMemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D58AA83B61C3831346D0161 /* FinancialMemoryView.swift */; };
@@ -87,7 +85,6 @@
 		DAB259DE83DDCB8E05C4558B /* MoneyMindAITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MoneyMindAITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9ED026A3BEAD11278807EE17 /* AIAssistantService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIAssistantService.swift"; sourceTree = "<group>"; };
 		D0D9F9D6C7460CE714B58E3F /* AppleSpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppleSpeechRecognizer.swift"; sourceTree = "<group>"; };
-		CCB3D112E517781AB0E63102 /* DirectOpenAIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DirectOpenAIService.swift"; sourceTree = "<group>"; };
 		69DEC98D416B65750EB31257 /* FinancialMemoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinancialMemoryService.swift"; sourceTree = "<group>"; };
 		C70AFEB256472387033EF8C2 /* IraqiArabicFinancialParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IraqiArabicFinancialParser.swift"; sourceTree = "<group>"; };
 		EB284CDEC751B2CF7FEFC3F0 /* VoiceProcessingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VoiceProcessingService.swift"; sourceTree = "<group>"; };
@@ -134,7 +131,6 @@
 		E0354952C61A56891287FCFC /* DashboardSummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardSummaryCard.swift"; sourceTree = "<group>"; };
 		2AC08B34718554FDBFE3046A /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardView.swift"; sourceTree = "<group>"; };
 		BD3081C168BA6099C489F9F0 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainTabView.swift"; sourceTree = "<group>"; };
-		E2EB22688625C009546BBBE5 /* AISettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AISettingsView.swift"; sourceTree = "<group>"; };
 		923B13D9B5E7F9078798ED6F /* CategoriesManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CategoriesManagerView.swift"; sourceTree = "<group>"; };
 		C95677F6E57CC302322BAF68 /* DeveloperView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeveloperView.swift"; sourceTree = "<group>"; };
 		9D58AA83B61C3831346D0161 /* FinancialMemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinancialMemoryView.swift"; sourceTree = "<group>"; };
@@ -209,7 +205,6 @@
 			children = (
 				9ED026A3BEAD11278807EE17 /* AIAssistantService.swift */,
 				D0D9F9D6C7460CE714B58E3F /* AppleSpeechRecognizer.swift */,
-				CCB3D112E517781AB0E63102 /* DirectOpenAIService.swift */,
 				69DEC98D416B65750EB31257 /* FinancialMemoryService.swift */,
 				C70AFEB256472387033EF8C2 /* IraqiArabicFinancialParser.swift */,
 				EB284CDEC751B2CF7FEFC3F0 /* VoiceProcessingService.swift */,
@@ -380,7 +375,6 @@
 		1CCB1A82F70EFE792DA409F4 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
-				E2EB22688625C009546BBBE5 /* AISettingsView.swift */,
 				923B13D9B5E7F9078798ED6F /* CategoriesManagerView.swift */,
 				C95677F6E57CC302322BAF68 /* DeveloperView.swift */,
 				9D58AA83B61C3831346D0161 /* FinancialMemoryView.swift */,
@@ -508,7 +502,6 @@
 			files = (
 				22CE6FB26668356C00092551 /* AIAssistantService.swift in Sources */,
 				EF4F90D216102D8C6D175FB6 /* AppleSpeechRecognizer.swift in Sources */,
-				84DB67840815ACD130883F06 /* DirectOpenAIService.swift in Sources */,
 				9A68A54F9474EE977C52475F /* FinancialMemoryService.swift in Sources */,
 				A51DA3173935CB58F840D999 /* IraqiArabicFinancialParser.swift in Sources */,
 				25DEB903053E433501A76BC2 /* VoiceProcessingService.swift in Sources */,
@@ -555,7 +548,6 @@
 				022765795C243792908C7F9E /* DashboardSummaryCard.swift in Sources */,
 				D856AE59839B6CCD4A9CF72E /* DashboardView.swift in Sources */,
 				C8274003BAEED24EF97125F9 /* MainTabView.swift in Sources */,
-				6C931DAC8EC89F6C437D5915 /* AISettingsView.swift in Sources */,
 				F283AB452AEED022DC316198 /* CategoriesManagerView.swift in Sources */,
 				D42586F94A86D9227083520D /* DeveloperView.swift in Sources */,
 				2C920E06968CB6150A3E73D0 /* FinancialMemoryView.swift in Sources */,
@@ -628,14 +620,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MoneyMindAI/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mohammedbassem.MoneyMindAI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;
@@ -650,14 +642,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MoneyMindAI/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mohammedbassem.MoneyMindAI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;

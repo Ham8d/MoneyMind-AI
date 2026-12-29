@@ -3,6 +3,7 @@ import SwiftUI
 struct TransactionRowView: View {
     let transaction: Transaction
     let numberFormat: NumberDisplayFormat
+    var isPrivacyMode: Bool = false
 
     private var accentColor: Color {
         if let hex = transaction.category?.colorHex {
@@ -20,7 +21,7 @@ struct TransactionRowView: View {
             // Category Icon Badge
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(accentColor.opacity(0.12))
+                    .fill(accentColor.opacity(0.14))
                     .frame(width: 46, height: 46)
 
                 Image(systemName: iconName)
@@ -69,7 +70,8 @@ struct TransactionRowView: View {
                     transaction.type == .income ? transaction.amount : -transaction.amount,
                     currency: transaction.currency,
                     numberFormat: numberFormat,
-                    showSign: true
+                    showSign: true,
+                    masked: isPrivacyMode
                 )
             )
             .font(.system(size: 15, weight: .bold, design: .rounded))

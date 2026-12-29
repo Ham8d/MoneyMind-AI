@@ -267,7 +267,38 @@ struct SettingsView: View {
     }
 
     private var currencyAndExperienceSection: some View {
-        settingsSection(title: "العملة واللغة وتجربة الاستخدام", icon: "globe") {
+        settingsSection(title: "المظهر والعملة وتجربة الاستخدام", icon: "paintbrush.fill") {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    settingsIcon(appState.appearanceMode.iconName, tint: MoneyMindTheme.accent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("مظهر التطبيق (Liquid Glass)")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text(appState.appearanceMode.titleAr)
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                    Spacer()
+                }
+
+                Picker("المظهر", selection: Binding(
+                    get: { appState.appearanceMode },
+                    set: { newMode in
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            appState.setAppearanceMode(newMode)
+                        }
+                    }
+                )) {
+                    ForEach(AppAppearanceMode.allCases) { mode in
+                        Text(mode.shortTitleAr).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
             HStack(spacing: 12) {
                 settingsIcon("banknote.fill", tint: MoneyMindTheme.income)
                 Text("العملة الأساسية")
@@ -353,6 +384,31 @@ struct SettingsView: View {
 
     private var securitySection: some View {
         settingsSection(title: "الأمان والخصوصية", icon: "lock.shield.fill") {
+            Toggle(isOn: Binding(
+                get: { appState.isPrivacyModeEnabled },
+                set: { newValue in
+                    AppPreferences.triggerImpact(.light)
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        appState.setPrivacyMode(newValue)
+                    }
+                }
+            )) {
+                HStack(spacing: 12) {
+                    settingsIcon(appState.isPrivacyModeEnabled ? "eye.slash.fill" : "eye.fill", tint: Color(hex: "#0EA5E9"))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("وضع الخصوصية (إخفاء المبالغ)")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text("إخفاء الرصيد والأرقام بنقاط (••••••) في الأماكن العامة")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                }
+            }
+            .tint(MoneyMindTheme.accent)
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
             Toggle(isOn: Binding(
                 get: { appState.settings.faceIdEnabled },
                 set: { newValue in
@@ -470,7 +526,7 @@ struct SettingsView: View {
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
                 Spacer()
-                Text("2.2.1")
+                Text("2.3.0")
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
             }
@@ -549,7 +605,7 @@ struct SettingsView: View {
                     .foregroundStyle(MoneyMindTheme.textSecondary)
                 TextField("أدخل اسمك", text: $editedName)
                     .padding(14)
-                    .background(Color.white.opacity(0.7))
+                    .background(MoneyMindTheme.cardInnerSurface)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 Spacer()
             }
@@ -637,7 +693,7 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.55))
+        .background(MoneyMindTheme.cardInnerSurface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)

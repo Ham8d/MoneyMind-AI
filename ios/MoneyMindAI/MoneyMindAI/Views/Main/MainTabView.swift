@@ -8,6 +8,7 @@ import UIKit
 /// and never gets covered, while automatically hiding the dock when the keyboard opens.
 struct MainTabView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var tabGlassNamespace
     @State private var isKeyboardVisible = false
 
@@ -75,7 +76,8 @@ struct MainTabView: View {
     }
 
     private var floatingLiquidGlassTabBar: some View {
-        HStack(spacing: 4) {
+        let isDark = colorScheme == .dark
+        return HStack(spacing: 4) {
             ForEach(tabs, id: \.tab) { item in
                 let isSelected = appState.selectedTab == item.tab
                 Button {
@@ -103,19 +105,18 @@ struct MainTabView: View {
                             Capsule()
                                 .fill(
                                     LinearGradient(
-                                        colors: [
-                                            Color.white.opacity(0.92),
-                                            Color(hex: "#EAF2FF").opacity(0.82)
-                                        ],
+                                        colors: isDark
+                                            ? [Color(hex: "#1E3A8A").opacity(0.65), Color(hex: "#172554").opacity(0.55)]
+                                            : [Color.white.opacity(0.92), Color(hex: "#EAF2FF").opacity(0.82)],
                                         startPoint: .top,
                                         endPoint: .bottom
                                     )
                                 )
                                 .overlay(
                                     Capsule()
-                                        .stroke(Color.white.opacity(0.95), lineWidth: 1.2)
+                                        .stroke(isDark ? Color(hex: "#60A5FA").opacity(0.45) : Color.white.opacity(0.95), lineWidth: 1.2)
                                 )
-                                .shadow(color: MoneyMindTheme.accent.opacity(0.16), radius: 8, y: 3)
+                                .shadow(color: MoneyMindTheme.accent.opacity(isDark ? 0.30 : 0.16), radius: 8, y: 3)
                                 .matchedGeometryEffect(id: "activeGlassTabLens", in: tabGlassNamespace)
                         }
                     }
@@ -131,10 +132,9 @@ struct MainTabView: View {
                 Capsule().fill(.ultraThinMaterial)
                 Capsule().fill(
                     LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.62),
-                            Color.white.opacity(0.36)
-                        ],
+                        colors: isDark
+                            ? [Color.white.opacity(0.10), Color(hex: "#0F172A").opacity(0.55)]
+                            : [Color.white.opacity(0.62), Color.white.opacity(0.36)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -144,9 +144,9 @@ struct MainTabView: View {
         .clipShape(Capsule())
         .overlay(
             Capsule()
-                .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1.4)
+                .stroke(MoneyMindTheme.glassRimGradient(for: colorScheme), lineWidth: 1.4)
         )
-        .shadow(color: MoneyMindTheme.accentDeep.opacity(0.13), radius: 22, x: 0, y: 10)
-        .shadow(color: Color.white.opacity(0.75), radius: 1, x: 0, y: -1)
+        .shadow(color: isDark ? Color.black.opacity(0.5) : MoneyMindTheme.accentDeep.opacity(0.13), radius: 22, x: 0, y: 10)
+        .shadow(color: isDark ? Color.white.opacity(0.08) : Color.white.opacity(0.75), radius: 1, x: 0, y: -1)
     }
 }

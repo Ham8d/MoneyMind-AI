@@ -15,7 +15,7 @@ struct MoneyMindAIApp: App {
                 }
             }
             .environment(appState)
-            .preferredColorScheme(.light)
+            .preferredColorScheme(appState.appearanceMode.colorScheme)
             .environment(\.layoutDirection, .rightToLeft)
             .environment(\.locale, Locale(identifier: "ar_IQ"))
             .onChange(of: scenePhase) { _, newPhase in

@@ -25,6 +25,8 @@ final class AppState {
     var selectedTab: MainTab = .dashboard
     var dataRefreshTrigger = UUID()
     var budgetWarningMessage: String?
+    var isPrivacyModeEnabled: Bool = AppPreferences.privacyModeEnabled
+    var appearanceMode: AppAppearanceMode = AppPreferences.appearanceMode
 
     private let faceIdLocalKey = "moneymind_face_id_enabled"
 
@@ -35,10 +37,29 @@ final class AppState {
         self.categories = (try? LocalFinanceStore.shared.fetchCategories(type: nil)) ?? []
         self.isAuthenticated = true
         self.isCheckingSession = false
+        self.isPrivacyModeEnabled = AppPreferences.privacyModeEnabled
+        self.appearanceMode = AppPreferences.appearanceMode
         UserDefaults.standard.set(auth.settings.faceIdEnabled, forKey: faceIdLocalKey)
         if auth.settings.faceIdEnabled && BiometricAuthManager.shared.isBiometricAvailable {
             self.isBiometricLocked = true
         }
+    }
+
+    func togglePrivacyMode() {
+        AppPreferences.triggerImpact(.light)
+        isPrivacyModeEnabled.toggle()
+        AppPreferences.privacyModeEnabled = isPrivacyModeEnabled
+    }
+
+    func setPrivacyMode(_ enabled: Bool) {
+        isPrivacyModeEnabled = enabled
+        AppPreferences.privacyModeEnabled = enabled
+    }
+
+    func setAppearanceMode(_ mode: AppAppearanceMode) {
+        AppPreferences.triggerImpact(.light)
+        appearanceMode = mode
+        AppPreferences.appearanceMode = mode
     }
 
     func bootstrap() async {

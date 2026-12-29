@@ -4,19 +4,19 @@ import SwiftUI
 struct DeveloperView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
 
     private let telegramURL = URL(string: "https://t.me/mb_17")!
     private let whatsappURL = URL(string: "https://wa.me/9647901575371")!
 
     var body: some View {
+        let isDark = colorScheme == .dark
         ZStack {
-            // Luminous iOS 27 Liquid Glass refraction tint layered over .ultraThinMaterial sheet background
+            // Luminous adaptive iOS 27 Liquid Glass refraction tint layered over .ultraThinMaterial sheet background
             LinearGradient(
-                colors: [
-                    Color.white.opacity(0.45),
-                    Color(hex: "#EAF2FF").opacity(0.32),
-                    Color.white.opacity(0.50)
-                ],
+                colors: isDark
+                    ? [Color(hex: "#080E1F").opacity(0.56), Color(hex: "#0F1D3A").opacity(0.42), Color(hex: "#070C1A").opacity(0.60)]
+                    : [Color.white.opacity(0.45), Color(hex: "#EAF2FF").opacity(0.32), Color.white.opacity(0.50)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

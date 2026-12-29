@@ -92,7 +92,7 @@ struct AIAssistantView: View {
                         .font(.system(size: 15))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
-                        .background(Color.white.opacity(0.72))
+                        .background(MoneyMindTheme.cardInnerSurface)
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -194,7 +194,8 @@ struct AIAssistantView: View {
     }
 
     private func messageBubble(_ message: AssistantMessage) -> some View {
-        HStack {
+        let masked = appState.isPrivacyModeEnabled
+        return HStack {
             if message.isUser { Spacer(minLength: 42) }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -216,11 +217,11 @@ struct AIAssistantView: View {
                     HStack(spacing: 10) {
                         metricBadge(
                             label: "الرصيد",
-                            value: CurrencyFormatter.format(metrics.allTime.balance, currency: metrics.currency, numberFormat: numberFormat)
+                            value: CurrencyFormatter.format(metrics.allTime.balance, currency: metrics.currency, numberFormat: numberFormat, masked: masked)
                         )
                         metricBadge(
                             label: "مصروف الشهر",
-                            value: CurrencyFormatter.format(metrics.thisMonth.expense, currency: metrics.currency, numberFormat: numberFormat)
+                            value: CurrencyFormatter.format(metrics.thisMonth.expense, currency: metrics.currency, numberFormat: numberFormat, masked: masked)
                         )
                     }
                     .padding(.top, 4)
@@ -232,7 +233,7 @@ struct AIAssistantView: View {
                 ? AnyShapeStyle(MoneyMindTheme.aiGradient)
                 : AnyShapeStyle(.ultraThinMaterial)
             )
-            .background(message.isUser ? Color.clear : Color.white.opacity(0.65))
+            .background(message.isUser ? Color.clear : MoneyMindTheme.cardInnerSurface)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)

@@ -59,8 +59,13 @@ enum CurrencyFormatter {
         _ amount: Double,
         currency: String = "IQD",
         numberFormat: NumberDisplayFormat = .western,
-        showSign: Bool = false
+        showSign: Bool = false,
+        masked: Bool = false
     ) -> String {
+        if masked {
+            return "••••••"
+        }
+
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.locale = Locale(identifier: "en_US")
@@ -86,8 +91,12 @@ enum CurrencyFormatter {
 
     static func formatCompact(
         _ amount: Double,
-        numberFormat: NumberDisplayFormat = .western
+        numberFormat: NumberDisplayFormat = .western,
+        masked: Bool = false
     ) -> String {
+        if masked {
+            return "•••"
+        }
         let absVal = abs(amount)
         let raw: String
         if absVal >= 1_000_000 {

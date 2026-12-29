@@ -59,7 +59,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.0-beta"
-          NOTES="MoneyMind AI v2.2.0 — شريط تنقل سفلي عائم بتصميم iOS 27 Liquid Glass + تفاصيل زجاجية أعمق بكل البطاقات + زر الحد الأسبوعي والشهري مباشرة في الصفحة الرئيسية مع تحذير فوري عند التجاوز + إصلاح مساحة اللمس لجميع الأزرار لتفتح من أي مكان فارغ + صفحة عن المطور تنبثق من الأسفل وقابلة للسحب."
+          NOTES="MoneyMind AI v2.3.0 — وضع الخصوصية بزر العين (👁️) لإخفاء وإظهار جميع المبالغ بضغطة واحدة في كل الصفحات + الوضع الليلي الزجاجي الاختياري (Dark iOS 27 Liquid Glass) مع خيارات (فاتح / داكن / تلقائي) في الإعدادات + شريط تنقل سفلي عائم زجاجي متكيف مع الكيبورد والوضع الليلي + الحد الأسبوعي والشهري مع تنبيه التجاوز."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --notes "$NOTES"
             gh release upload "$TAG" ios/MoneyMindAI/build/MoneyMindAI.ipa --clobber

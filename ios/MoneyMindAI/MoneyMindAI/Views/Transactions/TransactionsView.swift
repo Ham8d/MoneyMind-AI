@@ -43,7 +43,11 @@ struct TransactionsView: View {
                                     Button {
                                         selectedTransaction = tx
                                     } label: {
-                                        TransactionRowView(transaction: tx, numberFormat: numberFormat)
+                                        TransactionRowView(
+                                            transaction: tx,
+                                            numberFormat: numberFormat,
+                                            isPrivacyMode: appState.isPrivacyModeEnabled
+                                        )
                                     }
                                     .buttonStyle(.plain)
                                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {

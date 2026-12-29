@@ -205,7 +205,7 @@ struct AIVoiceView: View {
                             .padding(.horizontal, 14)
                             .padding(.vertical, 11)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.white.opacity(0.55))
+                            .background(MoneyMindTheme.cardInnerSurface)
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)

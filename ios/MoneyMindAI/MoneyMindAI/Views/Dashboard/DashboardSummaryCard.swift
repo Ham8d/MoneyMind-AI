@@ -5,6 +5,7 @@ struct DashboardSummaryCard: View {
     let thisMonth: MonthSummary
     let currency: String
     let numberFormat: NumberDisplayFormat
+    var isPrivacyMode: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -14,7 +15,7 @@ struct DashboardSummaryCard: View {
                         .font(.system(size: 13.5, weight: .medium))
                         .foregroundStyle(MoneyMindTheme.textSecondary)
 
-                    Text(CurrencyFormatter.format(totals.balance, currency: currency, numberFormat: numberFormat))
+                    Text(CurrencyFormatter.format(totals.balance, currency: currency, numberFormat: numberFormat, masked: isPrivacyMode))
                         .font(.system(size: 32, weight: .bold, design: .rounded))
                         .foregroundStyle(MoneyMindTheme.textPrimary)
                         .contentTransition(.numericText())
@@ -41,7 +42,7 @@ struct DashboardSummaryCard: View {
             HStack(spacing: 12) {
                 metricPill(
                     title: "إجمالي الإيرادات",
-                    value: CurrencyFormatter.format(totals.totalIncome, currency: currency, numberFormat: numberFormat),
+                    value: CurrencyFormatter.format(totals.totalIncome, currency: currency, numberFormat: numberFormat, masked: isPrivacyMode),
                     icon: "arrow.down.left",
                     tint: MoneyMindTheme.income,
                     softTint: MoneyMindTheme.incomeSoft
@@ -49,7 +50,7 @@ struct DashboardSummaryCard: View {
 
                 metricPill(
                     title: "إجمالي المصروفات",
-                    value: CurrencyFormatter.format(totals.totalExpense, currency: currency, numberFormat: numberFormat),
+                    value: CurrencyFormatter.format(totals.totalExpense, currency: currency, numberFormat: numberFormat, masked: isPrivacyMode),
                     icon: "arrow.up.right",
                     tint: MoneyMindTheme.expense,
                     softTint: MoneyMindTheme.expenseSoft
@@ -90,11 +91,11 @@ struct DashboardSummaryCard: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(Color.white.opacity(0.68))
+        .background(MoneyMindTheme.cardInnerSurface)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.85), lineWidth: 1)
+                .stroke(MoneyMindTheme.cardInnerBorder, lineWidth: 1)
         )
     }
 }

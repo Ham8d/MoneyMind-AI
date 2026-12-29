@@ -29,7 +29,8 @@ struct DashboardView: View {
                             totals: dash.totals,
                             thisMonth: dash.thisMonth,
                             currency: dash.currency,
-                            numberFormat: numberFormat
+                            numberFormat: numberFormat,
+                            isPrivacyMode: appState.isPrivacyModeEnabled
                         )
 
                         // Quick Actions: Voice Recording + Manual Add side-by-side
@@ -90,33 +91,50 @@ struct DashboardView: View {
     }
 
     private var headerSection: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             BrandLogoView(size: 46, showGlow: true)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("أهلاً، \(appState.currentUser?.fullName.components(separatedBy: " ").first ?? "بك")")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.system(size: 21, weight: .bold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
+                    .lineLimit(1)
 
                 Text("MoneyMind AI")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(MoneyMindTheme.accent)
             }
 
-            Spacer()
+            Spacer(minLength: 4)
+
+            // 1-tap Privacy Mode Eye Button (hides/reveals all monetary figures)
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    appState.togglePrivacyMode()
+                }
+            } label: {
+                Image(systemName: appState.isPrivacyModeEnabled ? "eye.slash.fill" : "eye.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(appState.isPrivacyModeEnabled ? MoneyMindTheme.accent : MoneyMindTheme.textPrimary)
+                    .frame(width: 38, height: 38)
+                    .liquidGlassPill(tint: appState.isPrivacyModeEnabled ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(appState.isPrivacyModeEnabled ? "إظهار المبالغ" : "إخفاء المبالغ")
 
             Button {
                 AppPreferences.triggerImpact(.light)
                 showingSettings = true
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     Image(systemName: "gearshape.fill")
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                     Text("الإعدادات")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                 }
                 .foregroundStyle(MoneyMindTheme.textPrimary)
-                .padding(.horizontal, 13)
+                .padding(.horizontal, 12)
                 .padding(.vertical, 9)
                 .liquidGlassPill()
                 .contentShape(Capsule())
@@ -262,7 +280,7 @@ struct DashboardView: View {
             }
             .padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.55))
+            .background(MoneyMindTheme.cardInnerSurface)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -281,6 +299,7 @@ struct DashboardView: View {
         let remaining = max(0, limit - safeSpent)
         let excess = max(0, safeSpent - limit)
         let barColor: Color = exceeded ? MoneyMindTheme.expense : (percent >= 80 ? MoneyMindTheme.warning : MoneyMindTheme.accent)
+        let masked = appState.isPrivacyModeEnabled
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -310,16 +329,16 @@ struct DashboardView: View {
             .frame(height: 8)
 
             HStack {
-                Text("المصروف: \(CurrencyFormatter.format(safeSpent, currency: currency, numberFormat: numberFormat))")
+                Text("المصروف: \(CurrencyFormatter.format(safeSpent, currency: currency, numberFormat: numberFormat, masked: masked))")
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
                 Spacer()
                 if exceeded {
-                    Text("تجاوزت بـ \(CurrencyFormatter.format(excess, currency: currency, numberFormat: numberFormat))")
+                    Text("تجاوزت بـ \(CurrencyFormatter.format(excess, currency: currency, numberFormat: numberFormat, masked: masked))")
                         .font(.system(size: 11.5, weight: .bold))
                         .foregroundStyle(MoneyMindTheme.expense)
                 } else {
-                    Text("المتبقي: \(CurrencyFormatter.format(remaining, currency: currency, numberFormat: numberFormat))")
+                    Text("المتبقي: \(CurrencyFormatter.format(remaining, currency: currency, numberFormat: numberFormat, masked: masked))")
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(MoneyMindTheme.income)
                 }
@@ -399,7 +418,8 @@ struct DashboardView: View {
     }
 
     private func monthlySummaryCard(_ dash: DashboardResponse) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let masked = appState.isPrivacyModeEnabled
+        return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("ملخص هذا الشهر")
                     .font(.system(size: 16, weight: .bold))
@@ -419,7 +439,7 @@ struct DashboardView: View {
                     Text("إيرادات الشهر")
                         .font(.system(size: 12))
                         .foregroundStyle(MoneyMindTheme.textSecondary)
-                    Text(CurrencyFormatter.format(dash.thisMonth.income, currency: dash.currency, numberFormat: numberFormat))
+                    Text(CurrencyFormatter.format(dash.thisMonth.income, currency: dash.currency, numberFormat: numberFormat, masked: masked))
                         .font(.system(size: 15, weight: .bold, design: .rounded))
                         .foregroundStyle(MoneyMindTheme.income)
                 }
@@ -429,7 +449,7 @@ struct DashboardView: View {
                     Text("مصروفات الشهر")
                         .font(.system(size: 12))
                         .foregroundStyle(MoneyMindTheme.textSecondary)
-                    Text(CurrencyFormatter.format(dash.thisMonth.expense, currency: dash.currency, numberFormat: numberFormat))
+                    Text(CurrencyFormatter.format(dash.thisMonth.expense, currency: dash.currency, numberFormat: numberFormat, masked: masked))
                         .font(.system(size: 15, weight: .bold, design: .rounded))
                         .foregroundStyle(MoneyMindTheme.expense)
                 }
@@ -440,7 +460,8 @@ struct DashboardView: View {
     }
 
     private func activityChartCard(_ dash: DashboardResponse) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let masked = appState.isPrivacyModeEnabled
+        return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("النشاط المالي")
@@ -484,7 +505,7 @@ struct DashboardView: View {
                             .foregroundStyle(MoneyMindTheme.hairline)
                         AxisValueLabel {
                             if let num = value.as(Double.self) {
-                                Text(CurrencyFormatter.formatCompact(num, numberFormat: numberFormat))
+                                Text(CurrencyFormatter.formatCompact(num, numberFormat: numberFormat, masked: masked))
                                     .font(.system(size: 10.5))
                                     .foregroundStyle(MoneyMindTheme.textTertiary)
                             }
@@ -545,7 +566,11 @@ struct DashboardView: View {
                         Button {
                             selectedTransaction = tx
                         } label: {
-                            TransactionRowView(transaction: tx, numberFormat: numberFormat)
+                            TransactionRowView(
+                                transaction: tx,
+                                numberFormat: numberFormat,
+                                isPrivacyMode: appState.isPrivacyModeEnabled
+                            )
                         }
                         .buttonStyle(.plain)
 

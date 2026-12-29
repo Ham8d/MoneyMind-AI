@@ -34,7 +34,8 @@ struct TransactionDetailView: View {
                                 transaction.type == .income ? transaction.amount : -transaction.amount,
                                 currency: transaction.currency,
                                 numberFormat: numberFormat,
-                                showSign: true
+                                showSign: true,
+                                masked: appState.isPrivacyModeEnabled
                             )
                         )
                         .font(.system(size: 32, weight: .bold, design: .rounded))

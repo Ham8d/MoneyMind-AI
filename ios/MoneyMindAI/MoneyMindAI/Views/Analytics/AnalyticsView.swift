@@ -68,6 +68,7 @@ struct AnalyticsView: View {
 
     private func monthComparisonCard(_ data: AnalyticsResponse) -> some View {
         let comp = data.monthlyComparison
+        let masked = appState.isPrivacyModeEnabled
         return VStack(alignment: .leading, spacing: 14) {
             Text("مقارنة هذا الشهر بالشهر الماضي")
                 .font(.system(size: 16, weight: .bold))
@@ -76,21 +77,21 @@ struct AnalyticsView: View {
             HStack(spacing: 12) {
                 comparisonTile(
                     title: "مصروف هذا الشهر",
-                    amount: CurrencyFormatter.format(comp.currentMonthExpense, currency: data.currency, numberFormat: numberFormat),
+                    amount: CurrencyFormatter.format(comp.currentMonthExpense, currency: data.currency, numberFormat: numberFormat, masked: masked),
                     changePercent: comp.expenseChangePercent,
                     invertGoodDirection: true
                 )
 
                 comparisonTile(
                     title: "إيراد هذا الشهر",
-                    amount: CurrencyFormatter.format(comp.currentMonthIncome, currency: data.currency, numberFormat: numberFormat),
+                    amount: CurrencyFormatter.format(comp.currentMonthIncome, currency: data.currency, numberFormat: numberFormat, masked: masked),
                     changePercent: comp.incomeChangePercent,
                     invertGoodDirection: false
                 )
             }
 
             HStack {
-                Text("مصروف الشهر الماضي: \(CurrencyFormatter.format(comp.previousMonthExpense, currency: data.currency, numberFormat: numberFormat))")
+                Text("مصروف الشهر الماضي: \(CurrencyFormatter.format(comp.previousMonthExpense, currency: data.currency, numberFormat: numberFormat, masked: masked))")
                     .font(.system(size: 12.5))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
                 Spacer()
@@ -138,12 +139,13 @@ struct AnalyticsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(MoneyMindTheme.background)
+        .background(MoneyMindTheme.cardInnerSurface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func monthlyComparisonChart(_ data: AnalyticsResponse) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let masked = appState.isPrivacyModeEnabled
+        return VStack(alignment: .leading, spacing: 14) {
             Text("المصروفات والإيرادات الشهرية")
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(MoneyMindTheme.textPrimary)
@@ -173,7 +175,7 @@ struct AnalyticsView: View {
                         .foregroundStyle(MoneyMindTheme.hairline)
                     AxisValueLabel {
                         if let num = val.as(Double.self) {
-                            Text(CurrencyFormatter.formatCompact(num, numberFormat: numberFormat))
+                            Text(CurrencyFormatter.formatCompact(num, numberFormat: numberFormat, masked: masked))
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(MoneyMindTheme.textTertiary)
                         }
@@ -234,7 +236,7 @@ struct AnalyticsView: View {
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.white.opacity(0.55))
+                            .background(MoneyMindTheme.cardInnerSurface)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -252,6 +254,7 @@ struct AnalyticsView: View {
 
     private func topSpendingCard(_ data: AnalyticsResponse) -> some View {
         let nonZeroTop = data.topSpendingCategories.filter { $0.totalAmount > 0 }
+        let masked = appState.isPrivacyModeEnabled
         return VStack(alignment: .leading, spacing: 14) {
             Text("أكثر التصنيفات إنفاقاً")
                 .font(.system(size: 16, weight: .bold))
@@ -286,7 +289,7 @@ struct AnalyticsView: View {
                             Spacer()
 
                             VStack(alignment: .trailing, spacing: 2) {
-                                Text(CurrencyFormatter.format(item.totalAmount, currency: data.currency, numberFormat: numberFormat))
+                                Text(CurrencyFormatter.format(item.totalAmount, currency: data.currency, numberFormat: numberFormat, masked: masked))
                                     .font(.system(size: 14, weight: .bold, design: .rounded))
                                     .foregroundStyle(MoneyMindTheme.textPrimary)
                                 Text("\(String(format: "%.1f", max(0, item.percentage)))%")

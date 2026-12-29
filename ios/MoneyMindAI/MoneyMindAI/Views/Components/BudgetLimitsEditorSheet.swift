@@ -5,6 +5,7 @@ import SwiftUI
 struct BudgetLimitsEditorSheet: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
 
     var onSaved: (() -> Void)? = nil
 
@@ -55,13 +56,12 @@ struct BudgetLimitsEditorSheet: View {
     }
 
     private var sheetBackground: some View {
-        ZStack {
+        let isDark = colorScheme == .dark
+        return ZStack {
             LinearGradient(
-                colors: [
-                    Color.white.opacity(0.42),
-                    Color(hex: "#E6F0FF").opacity(0.32),
-                    Color.white.opacity(0.48)
-                ],
+                colors: isDark
+                    ? [Color(hex: "#080E1F").opacity(0.56), Color(hex: "#0F1D3A").opacity(0.42), Color(hex: "#070C1A").opacity(0.60)]
+                    : [Color.white.opacity(0.42), Color(hex: "#E6F0FF").opacity(0.32), Color.white.opacity(0.48)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -70,7 +70,7 @@ struct BudgetLimitsEditorSheet: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color(hex: "#1A56DB").opacity(0.16), Color.clear],
+                        colors: [Color(hex: "#1A56DB").opacity(isDark ? 0.24 : 0.16), Color.clear],
                         center: .center,
                         startRadius: 10,
                         endRadius: 170
@@ -145,7 +145,7 @@ struct BudgetLimitsEditorSheet: View {
                 .keyboardType(.decimalPad)
                 .font(.system(size: 21, weight: .bold, design: .rounded))
                 .padding(13)
-                .background(Color.white.opacity(0.62))
+                .background(MoneyMindTheme.cardInnerSurface)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)

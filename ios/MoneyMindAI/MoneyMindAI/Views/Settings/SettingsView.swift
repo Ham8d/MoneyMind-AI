@@ -98,8 +98,20 @@ struct SettingsView: View {
                     }
                 }
 
-                // AI Financial Memory
+                // AI Financial Memory & OpenAI Backend Connection
                 Section("الذكاء الاصطناعي") {
+                    NavigationLink {
+                        AIBackendSettingsView()
+                    } label: {
+                        HStack {
+                            Label("ربط الذكاء الاصطناعي (OpenAI)", systemImage: "sparkles")
+                            Spacer()
+                            Text(APIConfig.isLocalMode ? "محلي" : "سحابي")
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(MoneyMindTheme.textSecondary)
+                        }
+                    }
+
                     NavigationLink {
                         FinancialMemoryView(viewModel: viewModel)
                     } label: {

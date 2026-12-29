@@ -816,58 +816,171 @@ final class LocalFinanceStore {
 
     // MARK: - Arabic & Iraqi Dialect Extraction Engine
 
+    /// Strips invisible RTL/LTR directional marks (which Apple Speech inserts around digits),
+    /// Arabic diacritics, tatweel, and normalizes Alef/Ta-Marbuta/Ya + Arabic-Indic digits.
     private static func normalizeArabicPhrase(_ text: String) -> String {
-        let western = ArabicNumberConverter.toWesternDigits(text).lowercased()
+        let stripped = text
+            .replacingOccurrences(of: #"[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF\u0640\u064B-\u065F\u0670]"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: "\u{00A0}", with: " ")
+        let western = ArabicNumberConverter.toWesternDigits(stripped).lowercased()
         return western
             .replacingOccurrences(of: "أ", with: "ا")
             .replacingOccurrences(of: "إ", with: "ا")
             .replacingOccurrences(of: "آ", with: "ا")
             .replacingOccurrences(of: "ة", with: "ه")
             .replacingOccurrences(of: "ى", with: "ي")
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private static func parseArabicAmount(_ clause: String) -> Double? {
+    private struct ParsedAmountResult {
+        let amount: Double
+        let currencyOverride: String?
+    }
+
+    private static func parseArabicAmountWithCurrency(_ clause: String) -> ParsedAmountResult? {
         let norm = normalizeArabicPhrase(clause)
 
-        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)"#, in: norm),
-           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
-            return base * 1_000_000
+        // 1. Iraqi USD slang ("ورقة" = $100, "ورقتين" = $200, "نص ورقة" = $50, "3 أوراق" = $300)
+        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:اوراق|ورقات|ورقه)"#, in: norm),
+           let count = Double(m.replacingOccurrences(of: ",", with: "")), count > 0 {
+            return ParsedAmountResult(amount: count * 100, currencyOverride: "USD")
         }
-        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف)"#, in: norm),
-           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
-            return base * 1_000
+        if matches(pattern: #"ورقتين"#, in: norm) {
+            return ParsedAmountResult(amount: 200, currencyOverride: "USD")
+        }
+        if matches(pattern: #"نص[ف]?\s*ورقه"#, in: norm) {
+            return ParsedAmountResult(amount: 50, currencyOverride: "USD")
+        }
+        if matches(pattern: #"(?:^|\s|بـ|ب)ورقه(?:\s|$)"#, in: norm) {
+            return ParsedAmountResult(amount: 100, currencyOverride: "USD")
         }
 
+        // 2. Numeric + million ("1.5 مليون", "2 مليون ونص", "1 مليون وربع")
+        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)\s*و\s*نص[ف]?"#, in: norm),
+           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
+            return ParsedAmountResult(amount: (base + 0.5) * 1_000_000, currencyOverride: nil)
+        }
+        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)\s*و\s*ربع"#, in: norm),
+           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
+            return ParsedAmountResult(amount: (base + 0.25) * 1_000_000, currencyOverride: nil)
+        }
+        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)"#, in: norm),
+           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
+            return ParsedAmountResult(amount: base * 1_000_000, currencyOverride: nil)
+        }
+
+        // 3. Numeric + thousand ("25 الف", "٢٥ ألف", "25 الف ونص", "75 آلاف", "10الاف")
+        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف)\s*و\s*نص[ف]?"#, in: norm),
+           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
+            return ParsedAmountResult(amount: (base + 0.5) * 1_000, currencyOverride: nil)
+        }
+        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف|k\b)"#, in: norm),
+           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
+            return ParsedAmountResult(amount: base * 1_000, currencyOverride: nil)
+        }
+
+        // 4. Spoken Arabic & Iraqi compound number expressions (ordered longest/most specific first)
         let wordNumbers: [(String, Double)] = [
-            (#"مليون\s*و\s*نص[ف]?"#, 1_500_000),
+            (#"مليونين\s*و\s*نص[ف]?"#, 2_500_000),
             (#"مليونين"#, 2_000_000),
+            (#"مليون\s*و\s*نص[ف]?"#, 1_500_000),
+            (#"مليون\s*و\s*ربع"#, 1_250_000),
+            (#"ثلاث\s*ارباع\s*مليون"#, 750_000),
             (#"نص[ف]?\s*مليون"#, 500_000),
             (#"ربع\s*مليون"#, 250_000),
             (#"مليون"#, 1_000_000),
-            (#"عشر[هة]?\s*الاف"#, 10_000),
-            (#"خمس[هة]?\s*الاف"#, 5_000),
-            (#"ثلاث[هة]?\s*الاف"#, 3_000),
-            (#"اربع[هة]?\s*الاف"#, 4_000),
-            (#"عشرين\s*الف"#, 20_000),
-            (#"خمس[هة]?\s*و\s*عشرين\s*الف"#, 25_000),
-            (#"ثلاثين\s*الف"#, 30_000),
-            (#"خمسين\s*الف"#, 50_000),
-            (#"خمس[هة]?\s*و\s*سبعين\s*الف"#, 75_000),
+            (#"تسعم[يئ][هة]?\s*الف"#, 900_000),
+            (#"ثمانم[يئ][هة]?\s*الف"#, 800_000),
+            (#"سبعم[يئ][هة]?\s*الف"#, 700_000),
+            (#"ستم[يئ][هة]?\s*الف"#, 600_000),
+            (#"خمسم[يئ][هة]?\s*الف"#, 500_000),
+            (#"اربعم[يئ][هة]?\s*الف"#, 400_000),
+            (#"ثلاثم[يئ][هة]?\s*الف"#, 300_000),
+            (#"ميتين\s*و\s*خمسين\s*الف"#, 250_000),
+            (#"ميتين\s*الف"#, 200_000),
+            (#"م[يئ][هة]?\s*و\s*خمسين\s*الف"#, 150_000),
             (#"م[يئ][هة]?\s*الف"#, 100_000),
+            (#"تسعين\s*الف"#, 90_000),
+            (#"ثمانين\s*الف"#, 80_000),
+            (#"خمس[هة]?\s*و\s*سبعين\s*الف"#, 75_000),
+            (#"سبعين\s*الف"#, 70_000),
+            (#"ستين\s*الف"#, 60_000),
+            (#"خمسين\s*الف"#, 50_000),
+            (#"اربعين\s*الف"#, 40_000),
+            (#"خمس[هة]?\s*و\s*ثلاثين\s*الف"#, 35_000),
+            (#"ثلاثين\s*الف"#, 30_000),
+            (#"خمس[هة]?\s*و\s*عشرين\s*الف"#, 25_000),
+            (#"عشرين\s*الف"#, 20_000),
+            (#"(?:خمس[هة]?\s*عشر|خمسطعش)\s*الف"#, 15_000),
+            (#"(?:اثنا\s*عشر|اثنعش)\s*الف"#, 12_000),
+            (#"عشر[هة]?\s*الاف"#, 10_000),
+            (#"تسع[هة]?\s*الاف"#, 9_000),
+            (#"ثمان[ي]?[هة]?\s*الاف"#, 8_000),
+            (#"سبع[هة]?\s*الاف"#, 7_000),
+            (#"ست[هة]?\s*الاف"#, 6_000),
+            (#"خمس[هة]?\s*الاف"#, 5_000),
+            (#"اربع[هة]?\s*الاف"#, 4_000),
+            (#"ثلاث[هة]?\s*الاف"#, 3_000),
+            (#"الفين\s*و\s*نص[ف]?"#, 2_500),
             (#"الفين"#, 2_000),
-            (#"الف\s*و\s*نص[ف]?"#, 1_500)
+            (#"الف\s*و\s*نص[ف]?"#, 1_500),
+            (#"الف\s*و\s*ربع"#, 1_250),
+            (#"(?:^|\s|بـ|ب)الف(?:\s|$|دينار)"#, 1_000)
         ]
 
         for (pat, val) in wordNumbers {
-            if matches(pattern: pat, in: norm) { return val }
+            if matches(pattern: pat, in: norm) {
+                return ParsedAmountResult(amount: val, currencyOverride: nil)
+            }
         }
 
+        // 5. Standalone numeric value (e.g. "25000", "75,000", "50 دولار")
         if let m = firstMatch(pattern: #"(?:^|\s|بـ|ب)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?=\s|$|دينار|دولار|ريال|درهم|يورو)"#, in: norm),
            let val = Double(m.replacingOccurrences(of: ",", with: "")), val > 0 {
-            return val
+            return ParsedAmountResult(amount: val, currencyOverride: nil)
         }
         return nil
+    }
+
+    /// Removes verbs, numbers, thousand/million multipliers, and currency words
+    /// so the resulting description is clean (e.g. "صرفت 25 الف على البنزين" -> "البنزين").
+    private static func cleanDescription(from rawClause: String, fallbackCategory: String, type: TransactionType) -> String {
+        var text = rawClause
+            .replacingOccurrences(of: #"[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]"#, with: "", options: .regularExpression)
+        text = ArabicNumberConverter.toWesternDigits(text)
+
+        let removalPatterns = [
+            // Leading action verbs
+            #"^(?:اليوم\s+|امس\s+|أمس\s+|البارحة\s+)?(?:صرفت|دفعت|اشتريت|شريت|انطيت|سددت|حولت|استلمت|قبضت|حصلت|اجاني|أجاني|اخذت|أخذت)\s+"#,
+            // Numbers + multipliers + currencies
+            #"(?:بـ|ب)?\s*\d+(?:[.,]\d+)?\s*(?:ألف|الف|آلاف|الاف|ألوف|مليون|ملايين|أوراق|اوراق|ورقة|ورقه)?(?:\s*و\s*(?:نصف|نص|ربع))?\s*(?:دينار\s*عراقي|دينار|د\.ع|دولار|ريال|درهم|يورو|iqd|usd)?"#,
+            // Spoken Iraqi amounts
+            #"(?:بـ|ب)?\s*(?:مليونين|مليون|نصف\s*مليون|نص\s*مليون|ربع\s*مليون|عشرة\s*آلاف|عشرة\s*الاف|خمسة\s*آلاف|خمسة\s*الاف|ثلاثة\s*آلاف|أربعة\s*آلاف|خمسة\s*وعشرين\s*ألف|عشرين\s*ألف|ثلاثين\s*ألف|أربعين\s*ألف|خمسين\s*ألف|ستين\s*ألف|سبعين\s*ألف|ثمانين\s*ألف|تسعين\s*ألف|مئة\s*ألف|مية\s*ألف|ميتين\s*ألف|خمسمية\s*ألف|ألفين|الفين|ألف|الف|آلاف|الاف|ورقتين|ورقة|ورقه)(?:\s*و\s*(?:نصف|نص|ربع))?\s*(?:دينار|دولار)?"#,
+            // Leftover currency words
+            #"(?:^|\s)(?:دينار\s*عراقي|دينار|دولار|ريال|درهم|يورو)(?=\s|$)"#
+        ]
+
+        for pat in removalPatterns {
+            text = text.replacingOccurrences(of: pat, with: " ", options: [.regularExpression, .caseInsensitive])
+        }
+
+        // Clean leftover leading/trailing prepositions & punctuation
+        text = text
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "،,.-:؛")))
+        text = text.replacingOccurrences(of: #"^(?:على|علي|لـ|ل|في|بـ|ب|من|عن|عند)\s+"#, with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: #"\s+(?:على|علي|لـ|في|بـ|من|عن|عند)$"#, with: "", options: .regularExpression)
+        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // If nothing meaningful remains (e.g. user only said "صرفت 25 الف"), use a clean Arabic label
+        if text.count < 2 {
+            if !fallbackCategory.contains("أخرى") {
+                return fallbackCategory
+            }
+            return type == .income ? "إيراد عام" : "مصروف عام"
+        }
+        return text
     }
 
     private static func extractDrafts(
@@ -876,14 +989,14 @@ final class LocalFinanceStore {
         categories: [Category],
         memories: [FinancialMemory]
     ) -> ([VoiceDraftTransaction], Bool, String?) {
-        let cleaned = ArabicNumberConverter.toWesternDigits(transcript).trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned = normalizeArabicPhrase(transcript)
         let nowIso = DateHelpers.toISOString(Date())
 
-        let splitRegex = try? NSRegularExpression(pattern: #"(?:\s*[،,\n؛;]\s*|\s+و(?=(?:اشتريت|دفعت|صرفت|استلمت|قبضت|شريت|حصلت|اجاني)(?:\s|$)))"#)
+        let splitRegex = try? NSRegularExpression(pattern: #"(?:\s*[،,\n؛;]\s*|\s+و(?=(?:اشتريت|دفعت|صرفت|استلمت|قبضت|شريت|حصلت|اجاني|انطيت|سددت)(?:\s|$)))"#)
         var clauses: [String] = []
         if let splitRegex {
-            let ns = cleaned as NSString
-            let matches = splitRegex.matches(in: cleaned, range: NSRange(location: 0, length: ns.length))
+            let ns = transcript as NSString
+            let matches = splitRegex.matches(in: transcript, range: NSRange(location: 0, length: ns.length))
             var lastEnd = 0
             for m in matches {
                 let sub = ns.substring(with: NSRange(location: lastEnd, length: m.range.location - lastEnd)).trimmingCharacters(in: .whitespaces)
@@ -893,16 +1006,27 @@ final class LocalFinanceStore {
             let tail = ns.substring(from: lastEnd).trimmingCharacters(in: .whitespaces)
             if tail.count > 2 { clauses.append(tail) }
         }
-        if clauses.isEmpty { clauses = [cleaned] }
+        if clauses.isEmpty { clauses = [transcript.trimmingCharacters(in: .whitespacesAndNewlines)] }
 
         var drafts: [VoiceDraftTransaction] = []
         var missingClauses: [String] = []
 
-        for (index, clause) in clauses.enumerated() {
-            let norm = normalizeArabicPhrase(clause)
-            var txType: TransactionType = matches(pattern: #"(استلمت|راتب|راتبي|قبضت|حصلت|اجاني|دخل|مكافا|ارباح|من العمل)"#, in: norm) ? .income : .expense
-            let amount = parseArabicAmount(clause)
-            let currency = matches(pattern: #"(دولار|ورق[هة]?|usd|\$)"#, in: norm) ? "USD" : defaultCurrency
+        for (index, rawClause) in clauses.enumerated() {
+            let norm = normalizeArabicPhrase(rawClause)
+            var txType: TransactionType = matches(pattern: #"(استلمت|راتب|راتبي|قبضت|حصلت|اجاني|انطوني|دخل|مكافا|ارباح|من العمل|ايراد)"#, in: norm) ? .income : .expense
+            let amountResult = parseArabicAmountWithCurrency(rawClause)
+            let amount = amountResult?.amount
+
+            let currency: String
+            if let override = amountResult?.currencyOverride {
+                currency = override
+            } else if matches(pattern: #"(دولار|usd|\$)"#, in: norm) {
+                currency = "USD"
+            } else if matches(pattern: #"(دينار|الف|الاف|مليون|iqd)"#, in: norm) {
+                currency = "IQD"
+            } else {
+                currency = defaultCurrency
+            }
 
             var matchedCategory: Category? = nil
             var matchedMerchant: String? = nil
@@ -922,16 +1046,19 @@ final class LocalFinanceStore {
 
             if matchedCategory == nil {
                 let hints: [(String, String)] = [
-                    (#"(غداء|عشاء|فطور|مطعم|اكل|شاورما|كباب|بيتزا)"#, "المطاعم والطعام"),
-                    (#"(بنزين|وقود|تاكسي|كريم|تكسي|سياره|مواصلات)"#, "الوقود والمواصلات"),
-                    (#"(ملابس|حذاء|تسوق|مول|سوق|عطر)"#, "التسوق والملابس"),
-                    (#"(سوبرماركت|بقاله|خضار|مسواك|مسواق)"#, "السوبرماركت"),
-                    (#"(فاتوره|كهرباء|مولده|ايجار|سكن)"#, "الفواتير والسكن"),
-                    (#"(دواء|صيدليه|دكتور|طبيب|علاج)"#, "الصحة والعلاج"),
-                    (#"(قهوه|كوفي|كافيه|ترفيه)"#, "الترفيه والقهوة"),
-                    (#"(انترنت|رصيد|اتصالات|زين|اسياسيل)"#, "الاتصالات والإنترنت"),
+                    (#"(غداء|غده|عشاء|عشه|فطور|ريوك|مطعم|اكل|شاورما|كباب|بيتزا|برغر|صمون|فلافل|كص)"#, "المطاعم والطعام"),
+                    (#"(بنزين|وقود|تاكسي|كريم|تكسي|كروه|كروة|سياره|صيانه|مواصلات|بلي|اوبر)"#, "الوقود والمواصلات"),
+                    (#"(ملابس|هدوم|حذاء|تسوق|مول|سوق|عطر|ساعه|مشتريات)"#, "التسوق والملابس"),
+                    (#"(سوبرماركت|بقاله|خضار|فواكه|مسواك|مسواق|مواد غذائيه|ماركت)"#, "السوبرماركت"),
+                    (#"(فاتوره|كهرباء|مولده|سحب|ماء|ايجار|سكن|بيت)"#, "الفواتير والسكن"),
+                    (#"(دواء|صيدليه|دكتور|طبيب|مستشفى|علاج|تحليل|اسنان)"#, "الصحة والعلاج"),
+                    (#"(قهوه|كهوه|كوفي|كافيه|جاي|شاي|ترفيه|سينما|العاب)"#, "الترفيه والقهوة"),
+                    (#"(انترنت|نت|رصيد|كارت|شحن|اتصالات|زين|اسياسيل|كورك|اشتراك)"#, "الاتصالات والإنترنت"),
+                    (#"(كتاب|دوره|كورس|جامعه|مدرسه|تعليم|قرطاسيه)"#, "التعليم والتطوير"),
                     (#"(راتب|راتبي|معاش)"#, "الراتب"),
-                    (#"(من العمل|مشروع|عمل حر|عميل|شغل)"#, "العمل الحر والمشاريع")
+                    (#"(من العمل|مشروع|عمل حر|عميل|شغل|تصميم|برمجه)"#, "العمل الحر والمشاريع"),
+                    (#"(ارباح|ربح|استثمار)"#, "الأرباح والاستثمار"),
+                    (#"(هديه|مكافا|عيديه)"#, "هدايا ومكافآت")
                 ]
                 for (pat, catName) in hints where matches(pattern: pat, in: norm) {
                     matchedCategory = categories.first(where: { $0.nameAr == catName })
@@ -944,8 +1071,11 @@ final class LocalFinanceStore {
             }
 
             if amount == nil {
-                missingClauses.append(clause)
+                missingClauses.append(rawClause)
             }
+
+            let resolvedCatName = matchedCategory?.nameAr ?? (txType == .income ? "إيرادات أخرى" : "مصروفات أخرى")
+            let description = cleanDescription(from: rawClause, fallbackCategory: resolvedCatName, type: txType)
 
             drafts.append(VoiceDraftTransaction(
                 tempId: "draft-\(index + 1)",
@@ -953,17 +1083,18 @@ final class LocalFinanceStore {
                 amount: amount,
                 currency: currency,
                 categoryId: matchedCategory?.id,
-                categoryName: matchedCategory?.nameAr ?? (txType == .income ? "إيرادات أخرى" : "مصروفات أخرى"),
-                description: clause,
+                categoryName: resolvedCatName,
+                description: description,
                 merchantName: matchedMerchant,
                 transactionDate: nowIso,
-                confidence: amount != nil ? 0.88 : 0.4,
+                confidence: amount != nil ? 0.90 : 0.4,
                 matchedMemoryId: matchedMemoryId
             ))
         }
 
         let needsClarification = !missingClauses.isEmpty
         let question = needsClarification ? "المبلغ غير واضح في: «\(missingClauses.joined(separator: " ، "))». كم كان المبلغ بالضبط؟" : nil
+        _ = cleaned
         return (drafts, needsClarification, question)
     }
 

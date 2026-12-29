@@ -53,6 +53,7 @@
 		7F481F3382AB90EF07609BFC /* DashboardSummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E120155F6A3211B0A65FE0 /* DashboardSummaryCard.swift */; };
 		FD8850E41A3D71A01CCAC4FF /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA851ACD628FBF889DB9FCD /* DashboardView.swift */; };
 		66B88DB57CC93EEC3357ACE5 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0CD9A7342869B1EEE59A9B /* MainTabView.swift */; };
+		253887AA619B6AB5B81109FE /* AIBackendSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABB73B4AE3A18AEFFA69C27B /* AIBackendSettingsView.swift */; };
 		F3DB0A0E92BC8731D94E1836 /* DeveloperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF253CF40F1AAA8E8C00F1D /* DeveloperView.swift */; };
 		2A136F145192845EE006B3DB /* FinancialMemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49C6CD66A3652917D846082E /* FinancialMemoryView.swift */; };
 		5B4CFD5435E0EDB4165DF19A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4BB3813EE09F959AB278174 /* SettingsView.swift */; };
@@ -126,6 +127,7 @@
 		D5E120155F6A3211B0A65FE0 /* DashboardSummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardSummaryCard.swift"; sourceTree = "<group>"; };
 		3BA851ACD628FBF889DB9FCD /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardView.swift"; sourceTree = "<group>"; };
 		4F0CD9A7342869B1EEE59A9B /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainTabView.swift"; sourceTree = "<group>"; };
+		ABB73B4AE3A18AEFFA69C27B /* AIBackendSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIBackendSettingsView.swift"; sourceTree = "<group>"; };
 		3AF253CF40F1AAA8E8C00F1D /* DeveloperView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeveloperView.swift"; sourceTree = "<group>"; };
 		49C6CD66A3652917D846082E /* FinancialMemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinancialMemoryView.swift"; sourceTree = "<group>"; };
 		A4BB3813EE09F959AB278174 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
@@ -349,6 +351,7 @@
 		636D7D13744F1F6079AD02F4 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				ABB73B4AE3A18AEFFA69C27B /* AIBackendSettingsView.swift */,
 				3AF253CF40F1AAA8E8C00F1D /* DeveloperView.swift */,
 				49C6CD66A3652917D846082E /* FinancialMemoryView.swift */,
 				A4BB3813EE09F959AB278174 /* SettingsView.swift */,
@@ -541,6 +544,7 @@
 				7F481F3382AB90EF07609BFC /* DashboardSummaryCard.swift in Sources */,
 				FD8850E41A3D71A01CCAC4FF /* DashboardView.swift in Sources */,
 				66B88DB57CC93EEC3357ACE5 /* MainTabView.swift in Sources */,
+				253887AA619B6AB5B81109FE /* AIBackendSettingsView.swift in Sources */,
 				F3DB0A0E92BC8731D94E1836 /* DeveloperView.swift in Sources */,
 				2A136F145192845EE006B3DB /* FinancialMemoryView.swift in Sources */,
 				5B4CFD5435E0EDB4165DF19A /* SettingsView.swift in Sources */,
@@ -612,14 +616,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MoneyMindAI/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mohammedbassem.MoneyMindAI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;
@@ -634,14 +638,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MoneyMindAI/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mohammedbassem.MoneyMindAI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;

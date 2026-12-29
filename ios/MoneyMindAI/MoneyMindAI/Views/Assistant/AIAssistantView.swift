@@ -222,7 +222,12 @@ struct AIAssistantView: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(message.isUser ? Color.white.opacity(0.28) : MoneyMindTheme.glassRimGradient, lineWidth: 1)
+                    .stroke(
+                        message.isUser
+                        ? AnyShapeStyle(Color.white.opacity(0.28))
+                        : AnyShapeStyle(MoneyMindTheme.glassRimGradient),
+                        lineWidth: 1
+                    )
             )
             .shadow(color: MoneyMindTheme.softShadow, radius: 10, y: 4)
 

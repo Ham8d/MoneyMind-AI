@@ -55,7 +55,7 @@ final class DirectOpenAIService {
 
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
-            throw APIError.networkError("تعذر الاتصال بخادم OpenAI")
+            throw APIError.networkFailure("تعذر الاتصال بخادم OpenAI")
         }
 
         if (200...299).contains(http.statusCode) {
@@ -113,7 +113,7 @@ final class DirectOpenAIService {
 
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
-            throw APIError.networkError("تعذر الاتصال بخدمة تحويل الصوت OpenAI Whisper")
+            throw APIError.networkFailure("تعذر الاتصال بخدمة تحويل الصوت OpenAI Whisper")
         }
 
         guard (200...299).contains(http.statusCode) else {
@@ -227,7 +227,7 @@ final class DirectOpenAIService {
 
         guard let jsonData = rawJSON.data(using: .utf8),
               let parsed = try? JSONDecoder().decode(RawExtraction.self, from: jsonData) else {
-            throw APIError.decodingError("تعذر قراءة استجابة الذكاء الاصطناعي")
+            throw APIError.decodingFailure("تعذر قراءة استجابة الذكاء الاصطناعي")
         }
 
         let mappedDrafts: [VoiceDraftTransaction] = (parsed.drafts ?? []).enumerated().map { idx, item in
@@ -325,7 +325,7 @@ final class DirectOpenAIService {
 
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
-            throw APIError.networkError("تعذر الاتصال بخادم OpenAI")
+            throw APIError.networkFailure("تعذر الاتصال بخادم OpenAI")
         }
 
         guard (200...299).contains(http.statusCode) else {
@@ -346,7 +346,7 @@ final class DirectOpenAIService {
         let decoded = try JSONDecoder().decode(ChatResponse.self, from: data)
         guard let content = decoded.choices.first?.message.content?.trimmingCharacters(in: .whitespacesAndNewlines),
               !content.isEmpty else {
-            throw APIError.decodingError("استجابة فارغة من OpenAI")
+            throw APIError.decodingFailure("استجابة فارغة من OpenAI")
         }
         return content
     }

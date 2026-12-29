@@ -222,6 +222,41 @@ final class LocalFinanceStore {
         return (acc.transactions.count, acc.memories.count, acc.categories.count)
     }
 
+    func fetchBudgetStatus() -> BudgetStatusSummary {
+        let weeklyLimit = AppPreferences.weeklyBudgetLimit
+        let monthlyLimit = AppPreferences.monthlyBudgetLimit
+        guard let idx = try? activeAccountIndex() else {
+            return BudgetStatusSummary(
+                currency: "IQD",
+                weeklySpent: 0,
+                weeklyLimit: weeklyLimit,
+                monthlySpent: 0,
+                monthlyLimit: monthlyLimit
+            )
+        }
+        let acc = db.accounts[idx]
+        let cal = Calendar.current
+        let now = Date()
+        let startOfToday = cal.startOfDay(for: now)
+        let weekStart = cal.date(byAdding: .day, value: -6, to: startOfToday) ?? startOfToday
+
+        let expenses = acc.transactions.filter { $0.type == .expense }
+        let weeklySpent = expenses
+            .filter { $0.parsedDate >= weekStart }
+            .reduce(0) { $0 + $1.amount }
+        let monthlySpent = expenses
+            .filter { cal.isDate($0.parsedDate, equalTo: now, toGranularity: .month) }
+            .reduce(0) { $0 + $1.amount }
+
+        return BudgetStatusSummary(
+            currency: acc.settings.defaultCurrency,
+            weeklySpent: weeklySpent,
+            weeklyLimit: weeklyLimit,
+            monthlySpent: monthlySpent,
+            monthlyLimit: monthlyLimit
+        )
+    }
+
     func exportTransactionsCSV() -> String {
         let bom = "\u{FEFF}"
         var lines = ["التاريخ,النوع,المبلغ,العملة,التصنيف,الوصف,المتجر,المصدر"]

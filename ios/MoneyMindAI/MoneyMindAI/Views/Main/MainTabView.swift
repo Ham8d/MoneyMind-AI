@@ -40,5 +40,18 @@ struct MainTabView: View {
                 .tag(MainTab.assistant)
         }
         .tint(MoneyMindTheme.accent)
+        .alert(
+            "تنبيه: تجاوزت حد المصروفات ⚠️",
+            isPresented: Binding(
+                get: { appState.budgetWarningMessage != nil },
+                set: { if !$0 { appState.budgetWarningMessage = nil } }
+            )
+        ) {
+            Button("حسناً، فهمت", role: .cancel) {
+                appState.budgetWarningMessage = nil
+            }
+        } message: {
+            Text(appState.budgetWarningMessage ?? "")
+        }
     }
 }

@@ -24,6 +24,7 @@ final class AppState {
     var isBiometricLocked = false
     var selectedTab: MainTab = .dashboard
     var dataRefreshTrigger = UUID()
+    var budgetWarningMessage: String?
 
     private let faceIdLocalKey = "moneymind_face_id_enabled"
 
@@ -66,6 +67,16 @@ final class AppState {
 
     func notifyDataChanged() {
         dataRefreshTrigger = UUID()
+    }
+
+    /// Checks whether current weekly or monthly spending exceeded the user's configured limit
+    /// and surfaces an immediate warning alert + haptic feedback.
+    func checkBudgetLimitWarning() {
+        let status = LocalFinanceStore.shared.fetchBudgetStatus()
+        if let msg = status.warningMessage(numberFormat: settings.displayNumberFormat) {
+            AppPreferences.triggerWarning()
+            budgetWarningMessage = msg
+        }
     }
 
     func lockIfBiometricEnabled() {

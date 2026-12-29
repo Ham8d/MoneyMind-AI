@@ -9,8 +9,12 @@ struct SettingsView: View {
     @State private var showEditNameSheet = false
     @State private var editedName = ""
     @State private var showBudgetSheet = false
+    @State private var showDeveloperSheet = false
+    @State private var weeklyBudgetInput = ""
     @State private var budgetInput = ""
+    @State private var weeklyBudget = AppPreferences.weeklyBudgetLimit
     @State private var monthlyBudget = AppPreferences.monthlyBudgetLimit
+    @State private var budgetStatus = LocalFinanceStore.shared.fetchBudgetStatus()
     @State private var hapticsEnabled = AppPreferences.hapticsEnabled
     @State private var stats = LocalFinanceStore.shared.fetchAccountStats()
 
@@ -76,13 +80,79 @@ struct SettingsView: View {
                     }
 
                     // 3. Budget & Categories
-                    settingsSection(title: "الميزانية والتصنيفات", icon: "chart.bar.doc.horizontal") {
+                    settingsSection(title: "حدود المصروفات والتصنيفات", icon: "chart.bar.doc.horizontal") {
+                        if let warning = budgetStatus.warningMessage(numberFormat: appState.settings.displayNumberFormat) {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 16, weight: .bold))
+                                    .foregroundStyle(MoneyMindTheme.expense)
+                                    .padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("تحذير: تجاوزت الحد المحدد!")
+                                        .font(.system(size: 13.5, weight: .bold))
+                                        .foregroundStyle(MoneyMindTheme.expense)
+                                    Text(warning)
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundStyle(MoneyMindTheme.textPrimary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(11)
+                            .background(MoneyMindTheme.expenseSoft.opacity(0.9))
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(MoneyMindTheme.expense.opacity(0.3), lineWidth: 1)
+                            )
+                        }
+
                         Button {
+                            weeklyBudgetInput = weeklyBudget > 0 ? String(format: "%.0f", weeklyBudget) : ""
                             budgetInput = monthlyBudget > 0 ? String(format: "%.0f", monthlyBudget) : ""
+                            AppPreferences.triggerImpact(.light)
                             showBudgetSheet = true
                         } label: {
                             HStack(spacing: 12) {
-                                settingsIcon("target", tint: MoneyMindTheme.warning)
+                                settingsIcon("calendar.badge.clock", tint: budgetStatus.isWeeklyExceeded ? MoneyMindTheme.expense : MoneyMindTheme.warning)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("الحد الأسبوعي للمصروفات")
+                                        .font(.system(size: 14.5, weight: .semibold))
+                                        .foregroundStyle(MoneyMindTheme.textPrimary)
+                                    Text(
+                                        weeklyBudget > 0
+                                        ? CurrencyFormatter.format(weeklyBudget, currency: appState.settings.defaultCurrency, numberFormat: appState.settings.displayNumberFormat)
+                                        : "غير محدد — اضغط لضبط الحد الأسبوعي"
+                                    )
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(budgetStatus.isWeeklyExceeded ? MoneyMindTheme.expense : (weeklyBudget > 0 ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary))
+                                }
+                                Spacer()
+                                if budgetStatus.isWeeklyExceeded {
+                                    Text("تم التجاوز")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(MoneyMindTheme.expense)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(MoneyMindTheme.expenseSoft)
+                                        .clipShape(Capsule())
+                                }
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(MoneyMindTheme.textTertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Divider().overlay(MoneyMindTheme.hairline)
+
+                        Button {
+                            weeklyBudgetInput = weeklyBudget > 0 ? String(format: "%.0f", weeklyBudget) : ""
+                            budgetInput = monthlyBudget > 0 ? String(format: "%.0f", monthlyBudget) : ""
+                            AppPreferences.triggerImpact(.light)
+                            showBudgetSheet = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                settingsIcon("target", tint: budgetStatus.isMonthlyExceeded ? MoneyMindTheme.expense : MoneyMindTheme.accent)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("الحد الشهري للمصروفات")
                                         .font(.system(size: 14.5, weight: .semibold))
@@ -90,12 +160,21 @@ struct SettingsView: View {
                                     Text(
                                         monthlyBudget > 0
                                         ? CurrencyFormatter.format(monthlyBudget, currency: appState.settings.defaultCurrency, numberFormat: appState.settings.displayNumberFormat)
-                                        : "غير محدد — اضغط لضبط ميزانيتك الشهرية"
+                                        : "غير محدد — اضغط لضبط الحد الشهري"
                                     )
                                     .font(.system(size: 12))
-                                    .foregroundStyle(monthlyBudget > 0 ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary)
+                                    .foregroundStyle(budgetStatus.isMonthlyExceeded ? MoneyMindTheme.expense : (monthlyBudget > 0 ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary))
                                 }
                                 Spacer()
+                                if budgetStatus.isMonthlyExceeded {
+                                    Text("تم التجاوز")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(MoneyMindTheme.expense)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(MoneyMindTheme.expenseSoft)
+                                        .clipShape(Capsule())
+                                }
                                 Image(systemName: "chevron.left")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(MoneyMindTheme.textTertiary)
@@ -321,15 +400,16 @@ struct SettingsView: View {
                                 .font(.system(size: 14.5, weight: .semibold))
                                 .foregroundStyle(MoneyMindTheme.textPrimary)
                             Spacer()
-                            Text("2.0.1")
+                            Text("2.1.0")
                                 .font(.system(size: 13.5, weight: .bold, design: .rounded))
                                 .foregroundStyle(MoneyMindTheme.textSecondary)
                         }
 
                         Divider().overlay(MoneyMindTheme.hairline)
 
-                        NavigationLink {
-                            DeveloperView()
+                        Button {
+                            AppPreferences.triggerImpact(.medium)
+                            showDeveloperSheet = true
                         } label: {
                             HStack(spacing: 12) {
                                 settingsIcon("person.text.rectangle.fill", tint: MoneyMindTheme.accentDeep)
@@ -342,7 +422,7 @@ struct SettingsView: View {
                                         .foregroundStyle(MoneyMindTheme.textSecondary)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.left")
+                                Image(systemName: "chevron.up")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(MoneyMindTheme.textTertiary)
                             }
@@ -397,22 +477,33 @@ struct SettingsView: View {
             }
             .onAppear {
                 stats = LocalFinanceStore.shared.fetchAccountStats()
+                weeklyBudget = AppPreferences.weeklyBudgetLimit
                 monthlyBudget = AppPreferences.monthlyBudgetLimit
+                budgetStatus = LocalFinanceStore.shared.fetchBudgetStatus()
                 hapticsEnabled = AppPreferences.hapticsEnabled
             }
             .onChange(of: appState.dataRefreshTrigger) { _, _ in
                 stats = LocalFinanceStore.shared.fetchAccountStats()
+                budgetStatus = LocalFinanceStore.shared.fetchBudgetStatus()
             }
             .alert("مسح جميع البيانات المالية؟", isPresented: $showClearDataAlert) {
                 Button("نعم، امسح الكل", role: .destructive) {
                     Task {
                         await viewModel.clearFinancialData(appState: appState)
                         stats = LocalFinanceStore.shared.fetchAccountStats()
+                        budgetStatus = LocalFinanceStore.shared.fetchBudgetStatus()
                     }
                 }
                 Button("إلغاء", role: .cancel) {}
             } message: {
                 Text("سيتم حذف جميع العمليات والمحادثات والذاكرة المالية المحفوظة على الجهاز والبدء من جديد.")
+            }
+            .sheet(isPresented: $showDeveloperSheet) {
+                DeveloperView()
+                    .presentationDetents([.fraction(0.76), .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(34)
+                    .presentationBackground(.ultraThinMaterial)
             }
             .sheet(isPresented: $showEditNameSheet) {
                 NavigationStack {
@@ -448,56 +539,104 @@ struct SettingsView: View {
                     }
                 }
                 .presentationDetents([.fraction(0.32)])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(32)
             }
             .sheet(isPresented: $showBudgetSheet) {
                 NavigationStack {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("حدد الحد الشهري لمصروفاتك (\(appState.settings.defaultCurrency)) ليظهر شريط متابعة الميزانية في الصفحة الرئيسية:")
-                            .font(.system(size: 13.5))
-                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            Text("حدد حدّك الأسبوعي و/أو الشهري (\(appState.settings.defaultCurrency))، وسيقوم MoneyMind AI بتنبيهك فوراً عند تجاوز المبلغ المحدد.")
+                                .font(.system(size: 13.5))
+                                .foregroundStyle(MoneyMindTheme.textSecondary)
 
-                        TextField("مثال: 500000", text: $budgetInput)
-                            .keyboardType(.decimalPad)
-                            .font(.system(size: 22, weight: .bold, design: .rounded))
-                            .padding(14)
-                            .background(MoneyMindTheme.secondarySurface)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            // Weekly Limit Card
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack {
+                                    Label("الحد الأسبوعي (آخر 7 أيام)", systemImage: "calendar.badge.clock")
+                                        .font(.system(size: 14.5, weight: .bold))
+                                        .foregroundStyle(MoneyMindTheme.textPrimary)
+                                    Spacer()
+                                    if !weeklyBudgetInput.isEmpty {
+                                        Button("مسح") { weeklyBudgetInput = "" }
+                                            .font(.system(size: 12.5, weight: .semibold))
+                                            .foregroundStyle(MoneyMindTheme.expense)
+                                    }
+                                }
 
-                        if appState.settings.defaultCurrency == "IQD" {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 8) {
-                                    ForEach([250000, 500000, 1000000, 1500000, 2000000], id: \.self) { preset in
-                                        Button("\(preset / 1000) ألف") {
-                                            budgetInput = "\(preset)"
+                                TextField("مثال: 150000", text: $weeklyBudgetInput)
+                                    .keyboardType(.decimalPad)
+                                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                                    .padding(13)
+                                    .background(MoneyMindTheme.secondarySurface.opacity(0.85))
+                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                                if appState.settings.defaultCurrency == "IQD" {
+                                    ScrollView(.horizontal, showsIndicators: false) {
+                                        HStack(spacing: 8) {
+                                            ForEach([50000, 100000, 150000, 250000, 500000], id: \.self) { preset in
+                                                Button("\(preset / 1000) ألف") {
+                                                    AppPreferences.triggerImpact(.light)
+                                                    weeklyBudgetInput = "\(preset)"
+                                                }
+                                                .font(.system(size: 12, weight: .semibold))
+                                                .foregroundStyle(MoneyMindTheme.accent)
+                                                .padding(.horizontal, 11)
+                                                .padding(.vertical, 6)
+                                                .liquidGlassPill()
+                                            }
                                         }
-                                        .font(.system(size: 12.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.accent)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 7)
-                                        .liquidGlassPill()
                                     }
                                 }
                             }
-                        }
+                            .liquidGlassCard(cornerRadius: 22, padding: 15)
 
-                        if monthlyBudget > 0 {
-                            Button(role: .destructive) {
-                                AppPreferences.monthlyBudgetLimit = 0
-                                monthlyBudget = 0
-                                appState.notifyDataChanged()
-                                showBudgetSheet = false
-                            } label: {
-                                Text("إلغاء الحد الشهري")
-                                    .font(.system(size: 13.5, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.expense)
+                            // Monthly Limit Card
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack {
+                                    Label("الحد الشهري للمصروفات", systemImage: "target")
+                                        .font(.system(size: 14.5, weight: .bold))
+                                        .foregroundStyle(MoneyMindTheme.textPrimary)
+                                    Spacer()
+                                    if !budgetInput.isEmpty {
+                                        Button("مسح") { budgetInput = "" }
+                                            .font(.system(size: 12.5, weight: .semibold))
+                                            .foregroundStyle(MoneyMindTheme.expense)
+                                    }
+                                }
+
+                                TextField("مثال: 500000", text: $budgetInput)
+                                    .keyboardType(.decimalPad)
+                                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                                    .padding(13)
+                                    .background(MoneyMindTheme.secondarySurface.opacity(0.85))
+                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                                if appState.settings.defaultCurrency == "IQD" {
+                                    ScrollView(.horizontal, showsIndicators: false) {
+                                        HStack(spacing: 8) {
+                                            ForEach([250000, 500000, 1000000, 1500000, 2000000], id: \.self) { preset in
+                                                Button("\(preset / 1000) ألف") {
+                                                    AppPreferences.triggerImpact(.light)
+                                                    budgetInput = "\(preset)"
+                                                }
+                                                .font(.system(size: 12, weight: .semibold))
+                                                .foregroundStyle(MoneyMindTheme.accent)
+                                                .padding(.horizontal, 11)
+                                                .padding(.vertical, 6)
+                                                .liquidGlassPill()
+                                            }
+                                        }
+                                    }
+                                }
                             }
+                            .liquidGlassCard(cornerRadius: 22, padding: 15)
                         }
-
-                        Spacer()
+                        .padding(20)
                     }
-                    .padding(20)
+                    .scrollDismissesKeyboard(.interactively)
                     .background(LiquidGlassBackground())
-                    .navigationTitle("الميزانية الشهرية")
+                    .navigationTitle("حدود المصروفات")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
@@ -505,18 +644,37 @@ struct SettingsView: View {
                         }
                         ToolbarItem(placement: .topBarTrailing) {
                             Button("حفظ") {
-                                let value = ArabicNumberConverter.parseDouble(from: budgetInput) ?? 0
-                                AppPreferences.monthlyBudgetLimit = max(0, value)
+                                let wVal = ArabicNumberConverter.parseDouble(from: weeklyBudgetInput) ?? 0
+                                let mVal = ArabicNumberConverter.parseDouble(from: budgetInput) ?? 0
+                                AppPreferences.weeklyBudgetLimit = max(0, wVal)
+                                AppPreferences.monthlyBudgetLimit = max(0, mVal)
+                                weeklyBudget = AppPreferences.weeklyBudgetLimit
                                 monthlyBudget = AppPreferences.monthlyBudgetLimit
+                                budgetStatus = LocalFinanceStore.shared.fetchBudgetStatus()
                                 AppPreferences.triggerSuccess()
                                 appState.notifyDataChanged()
                                 showBudgetSheet = false
+                                if budgetStatus.isAnyExceeded {
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                        appState.checkBudgetLimitWarning()
+                                    }
+                                }
+                            }
+                            .fontWeight(.bold)
+                        }
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("تم") {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                             }
                             .fontWeight(.bold)
                         }
                     }
                 }
-                .presentationDetents([.fraction(0.45)])
+                .presentationDetents([.fraction(0.75), .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(34)
+                .presentationBackground(.ultraThinMaterial)
             }
         }
     }

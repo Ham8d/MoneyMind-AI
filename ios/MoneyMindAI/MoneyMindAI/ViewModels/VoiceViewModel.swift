@@ -183,6 +183,9 @@ final class VoiceViewModel {
                 learnedMemories: response.learnedMemoriesCount
             )
             appState.notifyDataChanged()
+            if payloads.contains(where: { $0.type == .expense }) {
+                appState.checkBudgetLimitWarning()
+            }
         } catch {
             phase = .reviewing
             errorMessage = error.localizedDescription

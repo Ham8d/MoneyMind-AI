@@ -34,9 +34,10 @@ struct DashboardView: View {
                         // Quick Actions: Voice Recording + Manual Add side-by-side
                         quickActionsSection
 
-                        // Optional Monthly Budget Glass Card (configured in Settings)
-                        if AppPreferences.monthlyBudgetLimit > 0 {
-                            monthlyBudgetCard(dash, limit: AppPreferences.monthlyBudgetLimit)
+                        // Weekly & Monthly Budget + Overrun Warning Glass Card
+                        let budgetStatus = LocalFinanceStore.shared.fetchBudgetStatus()
+                        if budgetStatus.hasAnyLimit {
+                            budgetLimitsCard(budgetStatus)
                         }
 
                         // Monthly Summary Strip
@@ -117,24 +118,100 @@ struct DashboardView: View {
         }
     }
 
-    private func monthlyBudgetCard(_ dash: DashboardResponse, limit: Double) -> some View {
-        let spent = max(0, dash.thisMonth.expense)
-        let ratio = min(1.0, limit > 0 ? spent / limit : 0)
-        let percent = limit > 0 ? (spent / limit) * 100.0 : 0
-        let remaining = max(0, limit - spent)
-        let barColor: Color = percent >= 100 ? MoneyMindTheme.expense : (percent >= 80 ? MoneyMindTheme.warning : MoneyMindTheme.accent)
-
-        return VStack(alignment: .leading, spacing: 10) {
+    private func budgetLimitsCard(_ status: BudgetStatusSummary) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("ميزانية هذا الشهر", systemImage: "target")
-                    .font(.system(size: 14.5, weight: .bold))
+                Label("حدود المصروفات", systemImage: "target")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                Spacer()
+                Button {
+                    AppPreferences.triggerImpact(.light)
+                    showingSettings = true
+                } label: {
+                    Text("تعديل")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .liquidGlassPill()
+                }
+                .buttonStyle(.plain)
+            }
+
+            // Prominent Overrun Warning Banner
+            if let warning = status.warningMessage(numberFormat: numberFormat) {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(MoneyMindTheme.expense)
+                        .padding(.top, 2)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("تحذير: تجاوزت الحد المحدد!")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(MoneyMindTheme.expense)
+                        Text(warning)
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+                .background(MoneyMindTheme.expenseSoft.opacity(0.92))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(MoneyMindTheme.expense.opacity(0.32), lineWidth: 1)
+                )
+            }
+
+            if status.hasWeeklyLimit {
+                budgetProgressRow(
+                    title: "الحد الأسبوعي (آخر 7 أيام)",
+                    spent: status.weeklySpent,
+                    limit: status.weeklyLimit,
+                    currency: status.currency
+                )
+            }
+
+            if status.hasWeeklyLimit && status.hasMonthlyLimit {
+                Divider().overlay(MoneyMindTheme.hairline)
+            }
+
+            if status.hasMonthlyLimit {
+                budgetProgressRow(
+                    title: "الحد الشهري",
+                    spent: status.monthlySpent,
+                    limit: status.monthlyLimit,
+                    currency: status.currency
+                )
+            }
+        }
+        .liquidGlassCard(cornerRadius: 24, padding: 16)
+    }
+
+    private func budgetProgressRow(title: String, spent: Double, limit: Double, currency: String) -> some View {
+        let safeSpent = max(0, spent)
+        let ratio = min(1.0, limit > 0 ? safeSpent / limit : 0)
+        let percent = limit > 0 ? (safeSpent / limit) * 100.0 : 0
+        let exceeded = safeSpent > limit
+        let remaining = max(0, limit - safeSpent)
+        let excess = max(0, safeSpent - limit)
+        let barColor: Color = exceeded ? MoneyMindTheme.expense : (percent >= 80 ? MoneyMindTheme.warning : MoneyMindTheme.accent)
+
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
                 Spacer()
                 Text("\(String(format: "%.0f", percent))%")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(.system(size: 12.5, weight: .bold, design: .rounded))
                     .foregroundStyle(barColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
                     .background(barColor.opacity(0.14))
                     .clipShape(Capsule())
             }
@@ -152,16 +229,21 @@ struct DashboardView: View {
             .frame(height: 8)
 
             HStack {
-                Text("المصروف: \(CurrencyFormatter.format(spent, currency: dash.currency, numberFormat: numberFormat))")
-                    .font(.system(size: 12, weight: .medium))
+                Text("المصروف: \(CurrencyFormatter.format(safeSpent, currency: currency, numberFormat: numberFormat))")
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
                 Spacer()
-                Text(percent >= 100 ? "تجاوزت الحد!" : "المتبقي: \(CurrencyFormatter.format(remaining, currency: dash.currency, numberFormat: numberFormat))")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(percent >= 100 ? MoneyMindTheme.expense : MoneyMindTheme.income)
+                if exceeded {
+                    Text("تجاوزت بـ \(CurrencyFormatter.format(excess, currency: currency, numberFormat: numberFormat))")
+                        .font(.system(size: 11.5, weight: .bold))
+                        .foregroundStyle(MoneyMindTheme.expense)
+                } else {
+                    Text("المتبقي: \(CurrencyFormatter.format(remaining, currency: currency, numberFormat: numberFormat))")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.income)
+                }
             }
         }
-        .liquidGlassCard(cornerRadius: 22, padding: 16)
     }
 
     private var quickActionsSection: some View {

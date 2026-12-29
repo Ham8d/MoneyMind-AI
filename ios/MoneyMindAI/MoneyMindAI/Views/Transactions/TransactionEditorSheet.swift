@@ -230,8 +230,14 @@ struct TransactionEditorSheet: View {
                 )
             }
             appState.notifyDataChanged()
+            let savedExpense = (type == .expense)
             onSaved?()
             dismiss()
+            if savedExpense {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    appState.checkBudgetLimitWarning()
+                }
+            }
         } catch {
             errorMessage = error.localizedDescription
         }

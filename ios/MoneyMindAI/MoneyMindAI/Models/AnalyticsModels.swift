@@ -29,6 +29,38 @@ struct DashboardResponse: Codable, Equatable {
     let activityChart: [DailyActivityPoint]
 }
 
+struct BudgetStatusSummary: Equatable {
+    let currency: String
+    let weeklySpent: Double
+    let weeklyLimit: Double
+    let monthlySpent: Double
+    let monthlyLimit: Double
+
+    var hasWeeklyLimit: Bool { weeklyLimit > 0 }
+    var hasMonthlyLimit: Bool { monthlyLimit > 0 }
+    var hasAnyLimit: Bool { hasWeeklyLimit || hasMonthlyLimit }
+
+    var isWeeklyExceeded: Bool { hasWeeklyLimit && weeklySpent > weeklyLimit }
+    var isMonthlyExceeded: Bool { hasMonthlyLimit && monthlySpent > monthlyLimit }
+    var isAnyExceeded: Bool { isWeeklyExceeded || isMonthlyExceeded }
+
+    var weeklyExcess: Double { max(0, weeklySpent - weeklyLimit) }
+    var monthlyExcess: Double { max(0, monthlySpent - monthlyLimit) }
+
+    func warningMessage(numberFormat: NumberDisplayFormat) -> String? {
+        guard isAnyExceeded else { return nil }
+        let fmt: (Double) -> String = { CurrencyFormatter.format($0, currency: currency, numberFormat: numberFormat) }
+        var lines: [String] = []
+        if isWeeklyExceeded {
+            lines.append("• تجاوزت الحد الأسبوعي (\(fmt(weeklyLimit)))! صرفت \(fmt(weeklySpent)) بزيادة \(fmt(weeklyExcess)).")
+        }
+        if isMonthlyExceeded {
+            lines.append("• تجاوزت الحد الشهري (\(fmt(monthlyLimit)))! صرفت \(fmt(monthlySpent)) بزيادة \(fmt(monthlyExcess)).")
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
 struct MonthlyComparison: Codable, Equatable {
     let currentMonthIncome: Double
     let currentMonthExpense: Double

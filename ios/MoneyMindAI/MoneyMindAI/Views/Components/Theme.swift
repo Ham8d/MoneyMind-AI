@@ -50,8 +50,14 @@ enum MoneyMindTheme {
 
 /// Shared App Preferences stored in UserDefaults (backwards-compatible with existing local store)
 enum AppPreferences {
+    private static let weeklyBudgetKey = "mm_weekly_budget_limit"
     private static let budgetKey = "mm_monthly_budget_limit"
     private static let hapticsKey = "mm_haptics_enabled"
+
+    static var weeklyBudgetLimit: Double {
+        get { UserDefaults.standard.double(forKey: weeklyBudgetKey) }
+        set { UserDefaults.standard.set(max(0, newValue), forKey: weeklyBudgetKey) }
+    }
 
     static var monthlyBudgetLimit: Double {
         get { UserDefaults.standard.double(forKey: budgetKey) }
@@ -74,6 +80,11 @@ enum AppPreferences {
     static func triggerSuccess() {
         guard hapticsEnabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    static func triggerWarning() {
+        guard hapticsEnabled else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 }
 

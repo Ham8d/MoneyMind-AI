@@ -218,79 +218,59 @@ struct DashboardView: View {
             } else {
                 // Direct 1-tap Weekly & Monthly setup buttons right on Dashboard
                 HStack(spacing: 10) {
-                    Button {
-                        AppPreferences.triggerImpact(.light)
-                        showingBudgetSheet = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            ZStack {
-                                Circle()
-                                    .fill(MoneyMindTheme.warningSoft)
-                                    .frame(width: 34, height: 34)
-                                Image(systemName: "calendar.badge.clock")
-                                    .font(.system(size: 14, weight: .bold))
-                                    .foregroundStyle(MoneyMindTheme.warning)
-                            }
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("حد أسبوعي")
-                                    .font(.system(size: 13.5, weight: .bold))
-                                    .foregroundStyle(MoneyMindTheme.textPrimary)
-                                Text("اضغط للتحديد")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(MoneyMindTheme.textSecondary)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(11)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.white.opacity(0.55))
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1)
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        AppPreferences.triggerImpact(.light)
-                        showingBudgetSheet = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            ZStack {
-                                Circle()
-                                    .fill(MoneyMindTheme.accentSoft)
-                                    .frame(width: 34, height: 34)
-                                Image(systemName: "target")
-                                    .font(.system(size: 14, weight: .bold))
-                                    .foregroundStyle(MoneyMindTheme.accent)
-                            }
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("حد شهري")
-                                    .font(.system(size: 13.5, weight: .bold))
-                                    .foregroundStyle(MoneyMindTheme.textPrimary)
-                                Text("اضغط للتحديد")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(MoneyMindTheme.textSecondary)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(11)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.white.opacity(0.55))
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1)
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    budgetSetupTile(
+                        title: "حد أسبوعي",
+                        icon: "calendar.badge.clock",
+                        tint: MoneyMindTheme.warning,
+                        softTint: MoneyMindTheme.warningSoft
+                    )
+                    budgetSetupTile(
+                        title: "حد شهري",
+                        icon: "target",
+                        tint: MoneyMindTheme.accent,
+                        softTint: MoneyMindTheme.accentSoft
+                    )
                 }
             }
         }
         .liquidGlassCard(cornerRadius: 26, padding: 16)
+    }
+
+    private func budgetSetupTile(title: String, icon: String, tint: Color, softTint: Color) -> some View {
+        Button {
+            AppPreferences.triggerImpact(.light)
+            showingBudgetSheet = true
+        } label: {
+            HStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(softTint)
+                        .frame(width: 34, height: 34)
+                    Image(systemName: icon)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(tint)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 13.5, weight: .bold))
+                        .foregroundStyle(MoneyMindTheme.textPrimary)
+                    Text("اضغط للتحديد")
+                        .font(.system(size: 11))
+                        .foregroundStyle(MoneyMindTheme.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white.opacity(0.55))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func budgetProgressRow(title: String, spent: Double, limit: Double, currency: String) -> some View {

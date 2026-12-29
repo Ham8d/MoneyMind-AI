@@ -28,457 +28,15 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    // 1. iOS 27 Liquid Glass Profile & Brand Card
                     profileHeroCard
-
-                    // 2. Voice Engine & Financial Memory Section
-                    settingsSection(title: "الصوت والذاكرة المالية", icon: "waveform") {
-                        HStack(spacing: 12) {
-                            settingsIcon("waveform.circle.fill", tint: MoneyMindTheme.accent)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("محرك الصوت والفهم العراقي")
-                                    .font(.system(size: 14.5, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textPrimary)
-                                Text("Apple Speech محلي ومجاني بدون مفاتيح خارجية")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(MoneyMindTheme.textSecondary)
-                            }
-                            Spacer()
-                            Text("نشط")
-                                .font(.system(size: 11.5, weight: .bold))
-                                .foregroundStyle(MoneyMindTheme.income)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 4)
-                                .background(MoneyMindTheme.incomeSoft)
-                                .clipShape(Capsule())
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        NavigationLink {
-                            FinancialMemoryView(viewModel: viewModel)
-                        } label: {
-                            HStack(spacing: 12) {
-                                settingsIcon("brain.head.profile", tint: Color(hex: "#6366F1"))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("الذاكرة المالية الشخصية")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text("\(stats.memoriesCount) قاعدة محفوظة لفهم متاجرك وتفضيلاتك")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textTertiary)
-                            }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    // 3. Budget & Categories
-                    settingsSection(title: "حدود المصروفات والتصنيفات", icon: "chart.bar.doc.horizontal") {
-                        if let warning = budgetStatus.warningMessage(numberFormat: appState.settings.displayNumberFormat) {
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(.system(size: 16, weight: .bold))
-                                    .foregroundStyle(MoneyMindTheme.expense)
-                                    .padding(.top, 2)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("تحذير: تجاوزت الحد المحدد!")
-                                        .font(.system(size: 13.5, weight: .bold))
-                                        .foregroundStyle(MoneyMindTheme.expense)
-                                    Text(warning)
-                                        .font(.system(size: 12, weight: .medium))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            .padding(11)
-                            .background(MoneyMindTheme.expenseSoft.opacity(0.9))
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(MoneyMindTheme.expense.opacity(0.3), lineWidth: 1)
-                            )
-                        }
-
-                        Button {
-                            AppPreferences.triggerImpact(.light)
-                            showBudgetSheet = true
-                        } label: {
-                            HStack(spacing: 12) {
-                                settingsIcon("calendar.badge.clock", tint: budgetStatus.isWeeklyExceeded ? MoneyMindTheme.expense : MoneyMindTheme.warning)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("الحد الأسبوعي للمصروفات")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text(
-                                        weeklyBudget > 0
-                                        ? CurrencyFormatter.format(weeklyBudget, currency: appState.settings.defaultCurrency, numberFormat: appState.settings.displayNumberFormat)
-                                        : "غير محدد — اضغط لضبط الحد الأسبوعي"
-                                    )
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(budgetStatus.isWeeklyExceeded ? MoneyMindTheme.expense : (weeklyBudget > 0 ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary))
-                                }
-                                Spacer()
-                                if budgetStatus.isWeeklyExceeded {
-                                    Text("تم التجاوز")
-                                        .font(.system(size: 11, weight: .bold))
-                                        .foregroundStyle(MoneyMindTheme.expense)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 4)
-                                        .background(MoneyMindTheme.expenseSoft)
-                                        .clipShape(Capsule())
-                                }
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textTertiary)
-                            }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        Button {
-                            AppPreferences.triggerImpact(.light)
-                            showBudgetSheet = true
-                        } label: {
-                            HStack(spacing: 12) {
-                                settingsIcon("target", tint: budgetStatus.isMonthlyExceeded ? MoneyMindTheme.expense : MoneyMindTheme.accent)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("الحد الشهري للمصروفات")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text(
-                                        monthlyBudget > 0
-                                        ? CurrencyFormatter.format(monthlyBudget, currency: appState.settings.defaultCurrency, numberFormat: appState.settings.displayNumberFormat)
-                                        : "غير محدد — اضغط لضبط الحد الشهري"
-                                    )
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(budgetStatus.isMonthlyExceeded ? MoneyMindTheme.expense : (monthlyBudget > 0 ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary))
-                                }
-                                Spacer()
-                                if budgetStatus.isMonthlyExceeded {
-                                    Text("تم التجاوز")
-                                        .font(.system(size: 11, weight: .bold))
-                                        .foregroundStyle(MoneyMindTheme.expense)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 4)
-                                        .background(MoneyMindTheme.expenseSoft)
-                                        .clipShape(Capsule())
-                                }
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textTertiary)
-                            }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        NavigationLink {
-                            CategoriesManagerView()
-                        } label: {
-                            HStack(spacing: 12) {
-                                settingsIcon("square.grid.2x2.fill", tint: Color(hex: "#0EA5E9"))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("إدارة التصنيفات")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text("\(stats.categoriesCount) تصنيفاً متاحاً — أضف تصنيفاتك الخاصة")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textTertiary)
-                            }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    // 4. Currency, Language & Experience
-                    settingsSection(title: "العملة واللغة وتجربة الاستخدام", icon: "globe") {
-                        HStack(spacing: 12) {
-                            settingsIcon("banknote.fill", tint: MoneyMindTheme.income)
-                            Text("العملة الأساسية")
-                                .font(.system(size: 14.5, weight: .semibold))
-                                .foregroundStyle(MoneyMindTheme.textPrimary)
-                            Spacer()
-                            Picker("العملة", selection: Binding(
-                                get: { appState.settings.defaultCurrency },
-                                set: { newCurrency in
-                                    Task { await viewModel.updateCurrency(newCurrency, appState: appState) }
-                                }
-                            )) {
-                                ForEach(SupportedCurrency.allCases) { item in
-                                    Text(item.rawValue).tag(item.rawValue)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                        }
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        HStack(spacing: 12) {
-                            settingsIcon("waveform.and.mic", tint: MoneyMindTheme.accent)
-                            Text("اللغة واللهجة")
-                                .font(.system(size: 14.5, weight: .semibold))
-                                .foregroundStyle(MoneyMindTheme.textPrimary)
-                            Spacer()
-                            Picker("اللهجة", selection: Binding(
-                                get: { appState.settings.dialect },
-                                set: { newDialect in
-                                    Task { await viewModel.updateDialect(newDialect, appState: appState) }
-                                }
-                            )) {
-                                Text("عراقية + فصحى").tag("ar-IQ")
-                                Text("العربية الفصحى").tag("ar-MSA")
-                            }
-                            .pickerStyle(.menu)
-                        }
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        HStack(spacing: 12) {
-                            settingsIcon("textformat.123", tint: Color(hex: "#8B5CF6"))
-                            Text("تنسيق الأرقام")
-                                .font(.system(size: 14.5, weight: .semibold))
-                                .foregroundStyle(MoneyMindTheme.textPrimary)
-                            Spacer()
-                            Picker("الأرقام", selection: Binding(
-                                get: { appState.settings.displayNumberFormat },
-                                set: { newFormat in
-                                    Task { await viewModel.updateNumberFormat(newFormat, appState: appState) }
-                                }
-                            )) {
-                                ForEach(NumberDisplayFormat.allCases) { fmt in
-                                    Text(fmt.titleAr).tag(fmt)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                        }
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        Toggle(isOn: $hapticsEnabled) {
-                            HStack(spacing: 12) {
-                                settingsIcon("hand.tap.fill", tint: Color(hex: "#EC4899"))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("الاهتزاز اللمسي (Haptics)")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text("استجابة لمسية ناعمة عند التسجيل والحفظ")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                                }
-                            }
-                        }
-                        .tint(MoneyMindTheme.accent)
-                        .onChange(of: hapticsEnabled) { _, newValue in
-                            AppPreferences.hapticsEnabled = newValue
-                            if newValue { AppPreferences.triggerImpact(.medium) }
-                        }
-                    }
-
-                    // 5. Security & Privacy
-                    settingsSection(title: "الأمان والخصوصية", icon: "lock.shield.fill") {
-                        Toggle(isOn: Binding(
-                            get: { appState.settings.faceIdEnabled },
-                            set: { newValue in
-                                Task { await viewModel.toggleFaceID(newValue, appState: appState) }
-                            }
-                        )) {
-                            HStack(spacing: 12) {
-                                settingsIcon(biometric.iconName, tint: MoneyMindTheme.accent)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(biometric == .none ? "قفل Face ID / Touch ID" : "تفعيل \(biometric.titleAr)")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text("حماية فورية لبياناتك عند فتح التطبيق")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                                }
-                            }
-                        }
-                        .tint(MoneyMindTheme.accent)
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        HStack(spacing: 12) {
-                            settingsIcon("key.icloud.fill", tint: MoneyMindTheme.income)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("حماية Apple Keychain")
-                                    .font(.system(size: 14.5, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textPrimary)
-                                Text("المفاتيح والبيانات محمية ومشفرة على جهازك فقط")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(MoneyMindTheme.textSecondary)
-                            }
-                            Spacer()
-                            Image(systemName: "checkmark.shield.fill")
-                                .foregroundStyle(MoneyMindTheme.income)
-                        }
-                    }
-
-                    // 6. Data & Reports
-                    settingsSection(title: "إدارة البيانات والتقارير", icon: "externaldrive.fill") {
-                        ShareLink(
-                            item: csvExportText,
-                            subject: Text("تقرير MoneyMind AI المالي"),
-                            message: Text("تقرير العمليات المالية من تطبيق MoneyMind AI")
-                        ) {
-                            HStack(spacing: 12) {
-                                settingsIcon("square.and.arrow.up.fill", tint: MoneyMindTheme.accent)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("تصدير العمليات (ملف CSV)")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text("مشاركة أو حفظ جميع عملياتك كجدول بيانات")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textTertiary)
-                            }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        Button(role: .destructive) {
-                            AppPreferences.triggerImpact(.medium)
-                            showClearDataAlert = true
-                        } label: {
-                            HStack(spacing: 12) {
-                                settingsIcon("trash.fill", tint: MoneyMindTheme.expense)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("مسح جميع البيانات المالية")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.expense)
-                                    Text("حذف العمليات والمحادثات والذاكرة والبدء من جديد")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                                }
-                                Spacer()
-                            }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    // 7. About App & Developer
-                    settingsSection(title: "حول التطبيق والمطور", icon: "info.circle.fill") {
-                        HStack(spacing: 12) {
-                            settingsIcon("sparkles.rectangle.stack.fill", tint: MoneyMindTheme.accent)
-                            Text("لغة التصميم")
-                                .font(.system(size: 14.5, weight: .semibold))
-                                .foregroundStyle(MoneyMindTheme.textPrimary)
-                            Spacer()
-                            Text("iOS 27 Liquid Glass")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(MoneyMindTheme.accent)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .liquidGlassPill()
-                        }
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        HStack(spacing: 12) {
-                            settingsIcon("app.badge.checkmark.fill", tint: MoneyMindTheme.textSecondary)
-                            Text("إصدار التطبيق")
-                                .font(.system(size: 14.5, weight: .semibold))
-                                .foregroundStyle(MoneyMindTheme.textPrimary)
-                            Spacer()
-                            Text("2.2.0")
-                                .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(MoneyMindTheme.textSecondary)
-                        }
-
-                        Divider().overlay(MoneyMindTheme.hairline)
-
-                        Button {
-                            AppPreferences.triggerImpact(.medium)
-                            showDeveloperSheet = true
-                        } label: {
-                            HStack(spacing: 12) {
-                                settingsIcon("person.text.rectangle.fill", tint: MoneyMindTheme.accentDeep)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("عن المطور – Developer")
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(MoneyMindTheme.textPrimary)
-                                    Text("محمد باسم • Telegram & WhatsApp")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.up")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(MoneyMindTheme.textTertiary)
-                            }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    if let status = viewModel.statusMessage {
-                        Text(status)
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(MoneyMindTheme.income)
-                            .frame(maxWidth: .infinity)
-                            .padding(12)
-                            .background(MoneyMindTheme.incomeSoft)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-
-                    if let error = viewModel.errorMessage {
-                        Text(error)
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(MoneyMindTheme.expense)
-                            .frame(maxWidth: .infinity)
-                            .padding(12)
-                            .background(MoneyMindTheme.expenseSoft)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-
-                    // Developer Brand Signature Footer
-                    VStack(spacing: 8) {
-                        BrandLogoView(size: 38)
-                        Text("MoneyMind AI")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(MoneyMindTheme.textSecondary)
-                        Text("Developed by Mohammed Bassem")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(MoneyMindTheme.textTertiary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
+                    voiceMemorySection
+                    budgetAndCategoriesSection
+                    currencyAndExperienceSection
+                    securitySection
+                    dataAndReportsSection
+                    aboutAndDeveloperSection
+                    feedbackBanners
+                    developerFooter
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
@@ -515,42 +73,11 @@ struct SettingsView: View {
                     .presentationBackground(.ultraThinMaterial)
             }
             .sheet(isPresented: $showEditNameSheet) {
-                NavigationStack {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("الاسم الظاهر في التطبيق")
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(MoneyMindTheme.textSecondary)
-                        TextField("أدخل اسمك", text: $editedName)
-                            .padding(14)
-                            .background(Color.white.opacity(0.7))
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        Spacer()
-                    }
-                    .padding(20)
-                    .background(LiquidGlassBackground())
-                    .navigationTitle("تعديل الاسم")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button("إلغاء") { showEditNameSheet = false }
-                        }
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("حفظ") {
-                                if let updated = try? LocalFinanceStore.shared.updateUserProfileName(editedName) {
-                                    appState.currentUser = updated
-                                    AppPreferences.triggerSuccess()
-                                }
-                                showEditNameSheet = false
-                            }
-                            .fontWeight(.bold)
-                            .disabled(editedName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
-                        }
-                    }
-                }
-                .presentationDetents([.fraction(0.32)])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(32)
-                .presentationBackground(.ultraThinMaterial)
+                editNameSheet
+                    .presentationDetents([.fraction(0.32)])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(32)
+                    .presentationBackground(.ultraThinMaterial)
             }
             .sheet(isPresented: $showBudgetSheet) {
                 BudgetLimitsEditorSheet {
@@ -560,6 +87,491 @@ struct SettingsView: View {
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(34)
                 .presentationBackground(.ultraThinMaterial)
+            }
+        }
+    }
+
+    // MARK: - Sections (Split cleanly for instant SwiftUI type-checking)
+
+    private var voiceMemorySection: some View {
+        settingsSection(title: "الصوت والذاكرة المالية", icon: "waveform") {
+            HStack(spacing: 12) {
+                settingsIcon("waveform.circle.fill", tint: MoneyMindTheme.accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("محرك الصوت والفهم العراقي")
+                        .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.textPrimary)
+                    Text("Apple Speech محلي ومجاني بدون مفاتيح خارجية")
+                        .font(.system(size: 12))
+                        .foregroundStyle(MoneyMindTheme.textSecondary)
+                }
+                Spacer()
+                Text("نشط")
+                    .font(.system(size: 11.5, weight: .bold))
+                    .foregroundStyle(MoneyMindTheme.income)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(MoneyMindTheme.incomeSoft)
+                    .clipShape(Capsule())
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            NavigationLink {
+                FinancialMemoryView(viewModel: viewModel)
+            } label: {
+                HStack(spacing: 12) {
+                    settingsIcon("brain.head.profile", tint: Color(hex: "#6366F1"))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("الذاكرة المالية الشخصية")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text("\(stats.memoriesCount) قاعدة محفوظة لفهم متاجرك وتفضيلاتك")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.textTertiary)
+                }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var budgetAndCategoriesSection: some View {
+        settingsSection(title: "حدود المصروفات والتصنيفات", icon: "chart.bar.doc.horizontal") {
+            if let warning = budgetStatus.warningMessage(numberFormat: appState.settings.displayNumberFormat) {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(MoneyMindTheme.expense)
+                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("تحذير: تجاوزت الحد المحدد!")
+                            .font(.system(size: 13.5, weight: .bold))
+                            .foregroundStyle(MoneyMindTheme.expense)
+                        Text(warning)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(11)
+                .background(MoneyMindTheme.expenseSoft.opacity(0.9))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(MoneyMindTheme.expense.opacity(0.3), lineWidth: 1)
+                )
+            }
+
+            budgetRowButton(
+                title: "الحد الأسبوعي للمصروفات",
+                subtitle: weeklyBudget > 0
+                    ? CurrencyFormatter.format(weeklyBudget, currency: appState.settings.defaultCurrency, numberFormat: appState.settings.displayNumberFormat)
+                    : "غير محدد — اضغط لضبط الحد الأسبوعي",
+                icon: "calendar.badge.clock",
+                tint: budgetStatus.isWeeklyExceeded ? MoneyMindTheme.expense : MoneyMindTheme.warning,
+                isSet: weeklyBudget > 0,
+                isExceeded: budgetStatus.isWeeklyExceeded
+            )
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            budgetRowButton(
+                title: "الحد الشهري للمصروفات",
+                subtitle: monthlyBudget > 0
+                    ? CurrencyFormatter.format(monthlyBudget, currency: appState.settings.defaultCurrency, numberFormat: appState.settings.displayNumberFormat)
+                    : "غير محدد — اضغط لضبط الحد الشهري",
+                icon: "target",
+                tint: budgetStatus.isMonthlyExceeded ? MoneyMindTheme.expense : MoneyMindTheme.accent,
+                isSet: monthlyBudget > 0,
+                isExceeded: budgetStatus.isMonthlyExceeded
+            )
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            NavigationLink {
+                CategoriesManagerView()
+            } label: {
+                HStack(spacing: 12) {
+                    settingsIcon("square.grid.2x2.fill", tint: Color(hex: "#0EA5E9"))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("إدارة التصنيفات")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text("\(stats.categoriesCount) تصنيفاً متاحاً — أضف تصنيفاتك الخاصة")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.textTertiary)
+                }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func budgetRowButton(
+        title: String,
+        subtitle: String,
+        icon: String,
+        tint: Color,
+        isSet: Bool,
+        isExceeded: Bool
+    ) -> some View {
+        Button {
+            AppPreferences.triggerImpact(.light)
+            showBudgetSheet = true
+        } label: {
+            HStack(spacing: 12) {
+                settingsIcon(icon, tint: tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.textPrimary)
+                    Text(subtitle)
+                        .font(.system(size: 12))
+                        .foregroundStyle(isExceeded ? MoneyMindTheme.expense : (isSet ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary))
+                }
+                Spacer()
+                if isExceeded {
+                    Text("تم التجاوز")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(MoneyMindTheme.expense)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(MoneyMindTheme.expenseSoft)
+                        .clipShape(Capsule())
+                }
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.textTertiary)
+            }
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var currencyAndExperienceSection: some View {
+        settingsSection(title: "العملة واللغة وتجربة الاستخدام", icon: "globe") {
+            HStack(spacing: 12) {
+                settingsIcon("banknote.fill", tint: MoneyMindTheme.income)
+                Text("العملة الأساسية")
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                Spacer()
+                Picker("العملة", selection: Binding(
+                    get: { appState.settings.defaultCurrency },
+                    set: { newCurrency in
+                        Task { await viewModel.updateCurrency(newCurrency, appState: appState) }
+                    }
+                )) {
+                    ForEach(SupportedCurrency.allCases) { item in
+                        Text(item.rawValue).tag(item.rawValue)
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            HStack(spacing: 12) {
+                settingsIcon("waveform.and.mic", tint: MoneyMindTheme.accent)
+                Text("اللغة واللهجة")
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                Spacer()
+                Picker("اللهجة", selection: Binding(
+                    get: { appState.settings.dialect },
+                    set: { newDialect in
+                        Task { await viewModel.updateDialect(newDialect, appState: appState) }
+                    }
+                )) {
+                    Text("عراقية + فصحى").tag("ar-IQ")
+                    Text("العربية الفصحى").tag("ar-MSA")
+                }
+                .pickerStyle(.menu)
+            }
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            HStack(spacing: 12) {
+                settingsIcon("textformat.123", tint: Color(hex: "#8B5CF6"))
+                Text("تنسيق الأرقام")
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                Spacer()
+                Picker("الأرقام", selection: Binding(
+                    get: { appState.settings.displayNumberFormat },
+                    set: { newFormat in
+                        Task { await viewModel.updateNumberFormat(newFormat, appState: appState) }
+                    }
+                )) {
+                    ForEach(NumberDisplayFormat.allCases) { fmt in
+                        Text(fmt.titleAr).tag(fmt)
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            Toggle(isOn: $hapticsEnabled) {
+                HStack(spacing: 12) {
+                    settingsIcon("hand.tap.fill", tint: Color(hex: "#EC4899"))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("الاهتزاز اللمسي (Haptics)")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text("استجابة لمسية ناعمة عند التسجيل والحفظ")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                }
+            }
+            .tint(MoneyMindTheme.accent)
+            .onChange(of: hapticsEnabled) { _, newValue in
+                AppPreferences.hapticsEnabled = newValue
+                if newValue { AppPreferences.triggerImpact(.medium) }
+            }
+        }
+    }
+
+    private var securitySection: some View {
+        settingsSection(title: "الأمان والخصوصية", icon: "lock.shield.fill") {
+            Toggle(isOn: Binding(
+                get: { appState.settings.faceIdEnabled },
+                set: { newValue in
+                    Task { await viewModel.toggleFaceID(newValue, appState: appState) }
+                }
+            )) {
+                HStack(spacing: 12) {
+                    settingsIcon(biometric.iconName, tint: MoneyMindTheme.accent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(biometric == .none ? "قفل Face ID / Touch ID" : "تفعيل \(biometric.titleAr)")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text("حماية فورية لبياناتك عند فتح التطبيق")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                }
+            }
+            .tint(MoneyMindTheme.accent)
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            HStack(spacing: 12) {
+                settingsIcon("key.icloud.fill", tint: MoneyMindTheme.income)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("حماية Apple Keychain")
+                        .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.textPrimary)
+                    Text("المفاتيح والبيانات محمية ومشفرة على جهازك فقط")
+                        .font(.system(size: 12))
+                        .foregroundStyle(MoneyMindTheme.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "checkmark.shield.fill")
+                    .foregroundStyle(MoneyMindTheme.income)
+            }
+        }
+    }
+
+    private var dataAndReportsSection: some View {
+        settingsSection(title: "إدارة البيانات والتقارير", icon: "externaldrive.fill") {
+            ShareLink(
+                item: csvExportText,
+                subject: Text("تقرير MoneyMind AI المالي"),
+                message: Text("تقرير العمليات المالية من تطبيق MoneyMind AI")
+            ) {
+                HStack(spacing: 12) {
+                    settingsIcon("square.and.arrow.up.fill", tint: MoneyMindTheme.accent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("تصدير العمليات (ملف CSV)")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text("مشاركة أو حفظ جميع عملياتك كجدول بيانات")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.textTertiary)
+                }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            Button(role: .destructive) {
+                AppPreferences.triggerImpact(.medium)
+                showClearDataAlert = true
+            } label: {
+                HStack(spacing: 12) {
+                    settingsIcon("trash.fill", tint: MoneyMindTheme.expense)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("مسح جميع البيانات المالية")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.expense)
+                        Text("حذف العمليات والمحادثات والذاكرة والبدء من جديد")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var aboutAndDeveloperSection: some View {
+        settingsSection(title: "حول التطبيق والمطور", icon: "info.circle.fill") {
+            HStack(spacing: 12) {
+                settingsIcon("sparkles.rectangle.stack.fill", tint: MoneyMindTheme.accent)
+                Text("لغة التصميم")
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                Spacer()
+                Text("iOS 27 Liquid Glass")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.accent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .liquidGlassPill()
+            }
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            HStack(spacing: 12) {
+                settingsIcon("app.badge.checkmark.fill", tint: MoneyMindTheme.textSecondary)
+                Text("إصدار التطبيق")
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                Spacer()
+                Text("2.2.0")
+                    .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                    .foregroundStyle(MoneyMindTheme.textSecondary)
+            }
+
+            Divider().overlay(MoneyMindTheme.hairline)
+
+            Button {
+                AppPreferences.triggerImpact(.medium)
+                showDeveloperSheet = true
+            } label: {
+                HStack(spacing: 12) {
+                    settingsIcon("person.text.rectangle.fill", tint: MoneyMindTheme.accentDeep)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("عن المطور – Developer")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text("محمد باسم • Telegram & WhatsApp")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(MoneyMindTheme.textTertiary)
+                }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private var feedbackBanners: some View {
+        if let status = viewModel.statusMessage {
+            Text(status)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(MoneyMindTheme.income)
+                .frame(maxWidth: .infinity)
+                .padding(12)
+                .background(MoneyMindTheme.incomeSoft)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+
+        if let error = viewModel.errorMessage {
+            Text(error)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(MoneyMindTheme.expense)
+                .frame(maxWidth: .infinity)
+                .padding(12)
+                .background(MoneyMindTheme.expenseSoft)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+
+    private var developerFooter: some View {
+        VStack(spacing: 8) {
+            BrandLogoView(size: 38)
+            Text("MoneyMind AI")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(MoneyMindTheme.textSecondary)
+            Text("Developed by Mohammed Bassem")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(MoneyMindTheme.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+    }
+
+    private var editNameSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("الاسم الظاهر في التطبيق")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.textSecondary)
+                TextField("أدخل اسمك", text: $editedName)
+                    .padding(14)
+                    .background(Color.white.opacity(0.7))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Spacer()
+            }
+            .padding(20)
+            .background(LiquidGlassBackground())
+            .navigationTitle("تعديل الاسم")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("إلغاء") { showEditNameSheet = false }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("حفظ") {
+                        if let updated = try? LocalFinanceStore.shared.updateUserProfileName(editedName) {
+                            appState.currentUser = updated
+                            AppPreferences.triggerSuccess()
+                        }
+                        showEditNameSheet = false
+                    }
+                    .fontWeight(.bold)
+                    .disabled(editedName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+                }
             }
         }
     }

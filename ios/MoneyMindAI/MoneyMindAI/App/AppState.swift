@@ -7,69 +7,46 @@ enum MainTab: Int, CaseIterable, Identifiable {
     case voice = 2
     case analytics = 3
     case assistant = 4
-    case settings = 5
 
     var id: Int { rawValue }
 }
 
-/// Global observable session & app state coordinating auth, Face ID lock,
-/// settings, categories, and cross-tab financial data refreshes.
+/// Global observable app state initialized synchronously on launch so the app
+/// opens straight to Dashboard in 0ms without ever getting stuck on a loading screen.
 @MainActor
 @Observable
 final class AppState {
     var currentUser: UserProfile?
     var settings: UserSettings = .default
     var categories: [Category] = []
-    var isAuthenticated = false
-    var isCheckingSession = true
+    var isAuthenticated = true
+    var isCheckingSession = false
     var isBiometricLocked = false
     var selectedTab: MainTab = .dashboard
     var dataRefreshTrigger = UUID()
 
     private let faceIdLocalKey = "moneymind_face_id_enabled"
 
+    init() {
+        let auth = LocalFinanceStore.shared.ensureDefaultLocalAccount()
+        self.currentUser = auth.user
+        self.settings = auth.settings
+        self.categories = (try? LocalFinanceStore.shared.fetchCategories(type: nil)) ?? []
+        self.isAuthenticated = true
+        self.isCheckingSession = false
+        UserDefaults.standard.set(auth.settings.faceIdEnabled, forKey: faceIdLocalKey)
+        if auth.settings.faceIdEnabled && BiometricAuthManager.shared.isBiometricAvailable {
+            self.isBiometricLocked = true
+        }
+    }
+
     func bootstrap() async {
-        isCheckingSession = true
-        defer { isCheckingSession = false }
-
-        if APIConfig.isLocalMode {
-            let auth = LocalFinanceStore.shared.ensureDefaultLocalAccount()
-            self.currentUser = auth.user
-            self.settings = auth.settings
-            self.categories = (try? LocalFinanceStore.shared.fetchCategories(type: nil)) ?? []
-            self.isAuthenticated = true
-            UserDefaults.standard.set(auth.settings.faceIdEnabled, forKey: faceIdLocalKey)
-            if auth.settings.faceIdEnabled && BiometricAuthManager.shared.isBiometricAvailable {
-                self.isBiometricLocked = true
-            }
-            return
-        }
-
-        guard KeychainManager.shared.getAccessToken() != nil else {
-            isAuthenticated = false
-            return
-        }
-
-        do {
-            async let profileTask = AuthService.shared.fetchProfile()
-            async let settingsTask = SettingsService.shared.fetchSettings()
-            async let categoriesTask = CategoryService.shared.fetchCategories()
-
-            let (profile, fetchedSettings, fetchedCategories) = try await (profileTask, settingsTask, categoriesTask)
-            self.currentUser = profile
-            self.settings = fetchedSettings
-            self.categories = fetchedCategories
-            self.isAuthenticated = true
-
-            UserDefaults.standard.set(fetchedSettings.faceIdEnabled, forKey: faceIdLocalKey)
-            if fetchedSettings.faceIdEnabled && BiometricAuthManager.shared.isBiometricAvailable {
-                self.isBiometricLocked = true
-            }
-        } catch {
-            KeychainManager.shared.clearTokens()
-            self.isAuthenticated = false
-            self.currentUser = nil
-        }
+        let auth = LocalFinanceStore.shared.ensureDefaultLocalAccount()
+        self.currentUser = auth.user
+        self.settings = auth.settings
+        self.categories = (try? LocalFinanceStore.shared.fetchCategories(type: nil)) ?? []
+        self.isAuthenticated = true
+        self.isCheckingSession = false
     }
 
     func handleAuthSuccess(_ response: AuthResponse) async {
@@ -77,7 +54,6 @@ final class AppState {
         self.settings = response.settings
         self.isAuthenticated = true
         self.isBiometricLocked = false
-        UserDefaults.standard.set(response.settings.faceIdEnabled, forKey: faceIdLocalKey)
         await reloadCategories()
         notifyDataChanged()
     }
@@ -110,13 +86,6 @@ final class AppState {
     }
 
     func signOut() async {
-        await AuthService.shared.logout()
-        currentUser = nil
-        categories = []
-        settings = .default
-        isAuthenticated = false
-        isBiometricLocked = false
-        selectedTab = .dashboard
-        UserDefaults.standard.removeObject(forKey: faceIdLocalKey)
+        await bootstrap()
     }
 }

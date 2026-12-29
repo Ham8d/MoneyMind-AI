@@ -1,45 +1,41 @@
 import SwiftUI
 
-/// Clean Apple-standard 5-tab navigation (avoids iOS 6-tab "More" controller crashes).
-/// Settings is always 1 tap away from the Dashboard header.
+/// iOS 27 Floating Liquid Glass Tab Bar navigation with smooth sliding glass lens,
+/// full-area hit targets, and zero 6-tab UIKit "More" crashes.
 struct MainTabView: View {
     @Environment(AppState.self) private var appState
+    @Namespace private var tabGlassNamespace
+
+    private let tabs: [(tab: MainTab, title: String, icon: String)] = [
+        (.dashboard, "الرئيسية", "house.fill"),
+        (.transactions, "العمليات", "list.bullet.rectangle.portrait.fill"),
+        (.voice, "صوتي", "mic.fill"),
+        (.analytics, "التحليلات", "chart.pie.fill"),
+        (.assistant, "المساعد", "sparkles")
+    ]
 
     var body: some View {
-        @Bindable var bindableState = appState
-
-        TabView(selection: $bindableState.selectedTab) {
-            DashboardView()
-                .tabItem {
-                    Label("الرئيسية", systemImage: "house.fill")
-                }
-                .tag(MainTab.dashboard)
-
-            TransactionsView()
-                .tabItem {
-                    Label("العمليات", systemImage: "list.bullet.rectangle.portrait.fill")
-                }
-                .tag(MainTab.transactions)
-
-            AIVoiceView()
-                .tabItem {
-                    Label("صوتي", systemImage: "mic.fill")
-                }
-                .tag(MainTab.voice)
-
-            AnalyticsView()
-                .tabItem {
-                    Label("التحليلات", systemImage: "chart.pie.fill")
-                }
-                .tag(MainTab.analytics)
-
-            AIAssistantView()
-                .tabItem {
-                    Label("المساعد", systemImage: "sparkles")
-                }
-                .tag(MainTab.assistant)
+        ZStack {
+            switch appState.selectedTab {
+            case .dashboard:
+                DashboardView()
+            case .transactions:
+                TransactionsView()
+            case .voice:
+                AIVoiceView()
+            case .analytics:
+                AnalyticsView()
+            case .assistant:
+                AIAssistantView()
+            }
         }
-        .tint(MoneyMindTheme.accent)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            floatingLiquidGlassTabBar
+                .padding(.horizontal, 14)
+                .padding(.top, 6)
+                .padding(.bottom, 6)
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .alert(
             "تنبيه: تجاوزت حد المصروفات ⚠️",
             isPresented: Binding(
@@ -53,5 +49,81 @@ struct MainTabView: View {
         } message: {
             Text(appState.budgetWarningMessage ?? "")
         }
+    }
+
+    private var floatingLiquidGlassTabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(tabs, id: \.tab) { item in
+                let isSelected = appState.selectedTab == item.tab
+                Button {
+                    if appState.selectedTab != item.tab {
+                        AppPreferences.triggerImpact(.light)
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                            appState.selectedTab = item.tab
+                        }
+                    }
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: item.icon)
+                            .font(.system(size: item.tab == .voice ? 18.5 : 17, weight: isSelected ? .bold : .semibold))
+                            .symbolEffect(.bounce, value: isSelected)
+
+                        Text(item.title)
+                            .font(.system(size: 10.5, weight: isSelected ? .bold : .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(isSelected ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background {
+                        if isSelected {
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            Color.white.opacity(0.92),
+                                            Color(hex: "#EAF2FF").opacity(0.82)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .overlay(
+                                    Capsule()
+                                        .stroke(Color.white.opacity(0.95), lineWidth: 1.2)
+                                )
+                                .shadow(color: MoneyMindTheme.accent.opacity(0.16), radius: 8, y: 3)
+                                .matchedGeometryEffect(id: "activeGlassTabLens", in: tabGlassNamespace)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 6)
+        .background(
+            ZStack {
+                Capsule().fill(.ultraThinMaterial)
+                Capsule().fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.62),
+                            Color.white.opacity(0.36)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            }
+        )
+        .clipShape(Capsule())
+        .overlay(
+            Capsule()
+                .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1.4)
+        )
+        .shadow(color: MoneyMindTheme.accentDeep.opacity(0.13), radius: 22, x: 0, y: 10)
+        .shadow(color: Color.white.opacity(0.75), radius: 1, x: 0, y: -1)
     }
 }

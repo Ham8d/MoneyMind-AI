@@ -204,8 +204,14 @@ struct AIVoiceView: View {
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 11)
-                            .background(MoneyMindTheme.secondarySurface)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.white.opacity(0.55))
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1)
+                            )
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }

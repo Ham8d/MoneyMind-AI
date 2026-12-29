@@ -77,5 +77,7 @@ struct TransactionRowView: View {
             .multilineTextAlignment(.trailing)
         }
         .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }

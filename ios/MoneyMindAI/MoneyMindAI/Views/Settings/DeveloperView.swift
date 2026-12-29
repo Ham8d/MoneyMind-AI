@@ -184,6 +184,8 @@ struct DeveloperView: View {
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(MoneyMindTheme.textTertiary)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }

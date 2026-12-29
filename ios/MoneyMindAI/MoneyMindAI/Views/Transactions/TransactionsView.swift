@@ -183,17 +183,21 @@ struct TransactionsView: View {
     }
 
     private func filterPill(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button(action: {
+            AppPreferences.triggerImpact(.light)
+            action()
+        }) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(isSelected ? .white : MoneyMindTheme.textSecondary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(isSelected ? MoneyMindTheme.accent : MoneyMindTheme.surface)
+                .background(isSelected ? AnyShapeStyle(MoneyMindTheme.aiGradient) : AnyShapeStyle(.ultraThinMaterial))
                 .clipShape(Capsule())
                 .overlay(
-                    Capsule().stroke(isSelected ? Color.clear : MoneyMindTheme.hairline, lineWidth: 1)
+                    Capsule().stroke(isSelected ? AnyShapeStyle(Color.white.opacity(0.35)) : AnyShapeStyle(MoneyMindTheme.glassRimGradient), lineWidth: 1.1)
                 )
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -210,10 +214,7 @@ struct TransactionsView: View {
         .foregroundStyle(active ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(active ? MoneyMindTheme.accentSoft : MoneyMindTheme.surface)
-        .clipShape(Capsule())
-        .overlay(
-            Capsule().stroke(active ? MoneyMindTheme.accent.opacity(0.3) : MoneyMindTheme.hairline, lineWidth: 1)
-        )
+        .liquidGlassPill(tint: active ? MoneyMindTheme.accent : MoneyMindTheme.textSecondary)
+        .contentShape(Capsule())
     }
 }

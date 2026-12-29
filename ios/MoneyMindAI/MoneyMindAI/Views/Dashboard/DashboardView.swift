@@ -7,6 +7,7 @@ struct DashboardView: View {
     @State private var selectedTransaction: Transaction?
     @State private var showingManualAdd = false
     @State private var showingSettings = false
+    @State private var showingBudgetSheet = false
 
     private var numberFormat: NumberDisplayFormat {
         appState.settings.displayNumberFormat
@@ -34,11 +35,9 @@ struct DashboardView: View {
                         // Quick Actions: Voice Recording + Manual Add side-by-side
                         quickActionsSection
 
-                        // Weekly & Monthly Budget + Overrun Warning Glass Card
+                        // Always-visible Weekly & Monthly Spending Limits Glass Card (user requested right here!)
                         let budgetStatus = LocalFinanceStore.shared.fetchBudgetStatus()
-                        if budgetStatus.hasAnyLimit {
-                            budgetLimitsCard(budgetStatus)
-                        }
+                        budgetLimitsCard(budgetStatus)
 
                         // Monthly Summary Strip
                         monthlySummaryCard(dash)
@@ -80,6 +79,13 @@ struct DashboardView: View {
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
             }
+            .sheet(isPresented: $showingBudgetSheet) {
+                BudgetLimitsEditorSheet()
+                    .presentationDetents([.fraction(0.76), .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(34)
+                    .presentationBackground(.ultraThinMaterial)
+            }
         }
     }
 
@@ -113,6 +119,7 @@ struct DashboardView: View {
                 .padding(.horizontal, 13)
                 .padding(.vertical, 9)
                 .liquidGlassPill()
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -121,20 +128,25 @@ struct DashboardView: View {
     private func budgetLimitsCard(_ status: BudgetStatusSummary) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("حدود المصروفات", systemImage: "target")
-                    .font(.system(size: 15, weight: .bold))
+                Label("الحد الأسبوعي والشهري", systemImage: "target")
+                    .font(.system(size: 15.5, weight: .bold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
                 Spacer()
                 Button {
                     AppPreferences.triggerImpact(.light)
-                    showingSettings = true
+                    showingBudgetSheet = true
                 } label: {
-                    Text("تعديل")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(MoneyMindTheme.accent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .liquidGlassPill()
+                    HStack(spacing: 4) {
+                        Image(systemName: status.hasAnyLimit ? "slider.horizontal.3" : "plus")
+                            .font(.system(size: 11.5, weight: .bold))
+                        Text(status.hasAnyLimit ? "تعديل الحدود" : "ضبط الحد")
+                            .font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(MoneyMindTheme.accent)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .liquidGlassPill()
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -167,29 +179,118 @@ struct DashboardView: View {
                 )
             }
 
-            if status.hasWeeklyLimit {
-                budgetProgressRow(
-                    title: "الحد الأسبوعي (آخر 7 أيام)",
-                    spent: status.weeklySpent,
-                    limit: status.weeklyLimit,
-                    currency: status.currency
-                )
-            }
+            if status.hasAnyLimit {
+                if status.hasWeeklyLimit {
+                    Button {
+                        AppPreferences.triggerImpact(.light)
+                        showingBudgetSheet = true
+                    } label: {
+                        budgetProgressRow(
+                            title: "الحد الأسبوعي (آخر 7 أيام)",
+                            spent: status.weeklySpent,
+                            limit: status.weeklyLimit,
+                            currency: status.currency
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
 
-            if status.hasWeeklyLimit && status.hasMonthlyLimit {
-                Divider().overlay(MoneyMindTheme.hairline)
-            }
+                if status.hasWeeklyLimit && status.hasMonthlyLimit {
+                    Divider().overlay(MoneyMindTheme.hairline)
+                }
 
-            if status.hasMonthlyLimit {
-                budgetProgressRow(
-                    title: "الحد الشهري",
-                    spent: status.monthlySpent,
-                    limit: status.monthlyLimit,
-                    currency: status.currency
-                )
+                if status.hasMonthlyLimit {
+                    Button {
+                        AppPreferences.triggerImpact(.light)
+                        showingBudgetSheet = true
+                    } label: {
+                        budgetProgressRow(
+                            title: "الحد الشهري",
+                            spent: status.monthlySpent,
+                            limit: status.monthlyLimit,
+                            currency: status.currency
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                // Direct 1-tap Weekly & Monthly setup buttons right on Dashboard
+                HStack(spacing: 10) {
+                    Button {
+                        AppPreferences.triggerImpact(.light)
+                        showingBudgetSheet = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            ZStack {
+                                Circle()
+                                    .fill(MoneyMindTheme.warningSoft)
+                                    .frame(width: 34, height: 34)
+                                Image(systemName: "calendar.badge.clock")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(MoneyMindTheme.warning)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("حد أسبوعي")
+                                    .font(.system(size: 13.5, weight: .bold))
+                                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                                Text("اضغط للتحديد")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(MoneyMindTheme.textSecondary)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(11)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.white.opacity(0.55))
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        AppPreferences.triggerImpact(.light)
+                        showingBudgetSheet = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            ZStack {
+                                Circle()
+                                    .fill(MoneyMindTheme.accentSoft)
+                                    .frame(width: 34, height: 34)
+                                Image(systemName: "target")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(MoneyMindTheme.accent)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("حد شهري")
+                                    .font(.system(size: 13.5, weight: .bold))
+                                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                                Text("اضغط للتحديد")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(MoneyMindTheme.textSecondary)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(11)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.white.opacity(0.55))
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
-        .liquidGlassCard(cornerRadius: 24, padding: 16)
+        .liquidGlassCard(cornerRadius: 26, padding: 16)
     }
 
     private func budgetProgressRow(title: String, spent: Double, limit: Double, currency: String) -> some View {
@@ -273,13 +374,15 @@ struct DashboardView: View {
                     Spacer(minLength: 0)
                 }
                 .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .background(MoneyMindTheme.aiGradient)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .stroke(Color.white.opacity(0.35), lineWidth: 1)
+                        .stroke(Color.white.opacity(0.42), lineWidth: 1.2)
                 )
-                .shadow(color: MoneyMindTheme.accent.opacity(0.26), radius: 14, y: 7)
+                .shadow(color: MoneyMindTheme.accent.opacity(0.28), radius: 14, y: 7)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
@@ -307,7 +410,9 @@ struct DashboardView: View {
                     }
                     Spacer(minLength: 0)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .liquidGlassCard(cornerRadius: 22, padding: 14)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }

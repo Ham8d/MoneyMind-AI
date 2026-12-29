@@ -5,7 +5,7 @@ struct AuthView: View {
     @State private var viewModel = AuthViewModel()
 
     var body: some View {
-        @Bindable var viewModel = viewModel
+        @Bindable var viewModel = self.viewModel
         ScrollView {
             VStack(spacing: 28) {
                 // Brand Hero

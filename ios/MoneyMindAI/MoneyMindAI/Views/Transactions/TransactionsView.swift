@@ -11,7 +11,7 @@ struct TransactionsView: View {
     }
 
     var body: some View {
-        @Bindable var viewModel = viewModel
+        @Bindable var viewModel = self.viewModel
         NavigationStack {
             VStack(spacing: 0) {
                 // Filter bar

@@ -11,7 +11,7 @@ struct AnalyticsView: View {
     }
 
     var body: some View {
-        @Bindable var viewModel = viewModel
+        @Bindable var viewModel = self.viewModel
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {

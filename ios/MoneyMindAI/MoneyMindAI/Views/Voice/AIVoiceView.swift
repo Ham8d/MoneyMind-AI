@@ -116,7 +116,7 @@ struct AIVoiceView: View {
     }
 
     private var idleHelperSection: some View {
-        @Bindable var viewModel = viewModel
+        @Bindable var viewModel = self.viewModel
         return VStack(spacing: 16) {
             // Quick examples (tappable to test/try instantly)
             VStack(alignment: .leading, spacing: 12) {
@@ -217,7 +217,7 @@ struct AIVoiceView: View {
     }
 
     private var clarificationSection: some View {
-        @Bindable var viewModel = viewModel
+        @Bindable var viewModel = self.viewModel
         return VStack(alignment: .leading, spacing: 14) {
             if let transcript = viewModel.currentSession?.transcript {
                 transcriptCard(transcript)
@@ -263,7 +263,7 @@ struct AIVoiceView: View {
     }
 
     private var reviewAndConfirmSection: some View {
-        @Bindable var viewModel = viewModel
+        @Bindable var viewModel = self.viewModel
         return VStack(alignment: .leading, spacing: 16) {
             if let transcript = viewModel.currentSession?.transcript {
                 transcriptCard(transcript)

@@ -49,7 +49,7 @@ jobs:
 
   ios-build:
     name: iOS Xcode Build & Unit Tests
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build & Test MoneyMindAI on iOS Simulator

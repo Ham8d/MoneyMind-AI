@@ -1,0 +1,69 @@
+name: Build & Release iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build Unsigned iOS IPA
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode Version
+        run: xcodebuild -version
+
+      - name: Build MoneyMindAI.app (iOS Device ARM64, Unsigned)
+        working-directory: ios/MoneyMindAI
+        run: |
+          xcodebuild clean build \
+            -project MoneyMindAI.xcodeproj \
+            -scheme MoneyMindAI \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package MoneyMindAI.ipa
+        working-directory: ios/MoneyMindAI
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/MoneyMindAI.app"
+          test -d "$APP_PATH"
+          rm -rf build/Payload build/MoneyMindAI.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/MoneyMindAI.app
+          cd build
+          zip -qry MoneyMindAI.ipa Payload
+          ls -lh MoneyMindAI.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoneyMindAI-iOS-IPA
+          path: ios/MoneyMindAI/build/MoneyMindAI.ipa
+          retention-days: 30
+
+      - name: Publish IPA to GitHub Release (latest-beta)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0-beta"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ios/MoneyMindAI/build/MoneyMindAI.ipa --clobber
+          else
+            gh release create "$TAG" ios/MoneyMindAI/build/MoneyMindAI.ipa \
+              --title "MoneyMind AI v1.0.0 Beta (iOS IPA)" \
+              --notes "نسخة تجريبية (Unsigned IPA) لتطبيق MoneyMind AI على iPhone (iOS 18+). يمكن تثبيتها عبر AltStore أو Sideloadly أو SideStore أو TrollStore أو ESign." \
+              --prerelease
+          fi

@@ -164,6 +164,7 @@ final class VoiceViewModel {
     }
 
     func cancelCurrentSession() async {
+        AppleSpeechRecognizer.shared.cancelActiveRecognition()
         if recorder.isRecording {
             recorder.cancelRecording()
         }

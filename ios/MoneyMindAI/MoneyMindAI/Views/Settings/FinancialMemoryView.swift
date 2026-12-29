@@ -89,9 +89,11 @@ struct FinancialMemoryView: View {
                         TextField("مثال: مطعم أبو علي", text: $phrase)
                     }
                     Section("التصنيف المرتبط") {
-                        Picker("التصنيف", selection: $selectedCategoryId) {
-                            ForEach(appState.categories) { cat in
-                                Label(cat.nameAr, systemImage: cat.icon).tag(cat.id)
+                        if !appState.categories.isEmpty {
+                            Picker("التصنيف", selection: $selectedCategoryId) {
+                                ForEach(appState.categories) { cat in
+                                    Label(cat.nameAr, systemImage: cat.icon).tag(cat.id)
+                                }
                             }
                         }
                     }
@@ -104,7 +106,8 @@ struct FinancialMemoryView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("حفظ") {
-                            if let cat = appState.categories.first(where: { $0.id == selectedCategoryId }) {
+                            let targetCat = appState.categories.first(where: { $0.id == selectedCategoryId }) ?? appState.categories.first
+                            if let cat = targetCat {
                                 Task {
                                     await viewModel.addMemoryRule(phrase: phrase, category: cat)
                                     phrase = ""
@@ -113,7 +116,7 @@ struct FinancialMemoryView: View {
                             }
                         }
                         .fontWeight(.bold)
-                        .disabled(phrase.trimmingCharacters(in: .whitespaces).count < 2)
+                        .disabled(phrase.trimmingCharacters(in: .whitespaces).count < 2 || appState.categories.isEmpty)
                     }
                 }
             }

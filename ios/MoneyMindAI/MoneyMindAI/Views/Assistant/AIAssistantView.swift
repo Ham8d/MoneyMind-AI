@@ -133,11 +133,13 @@ struct AIAssistantView: View {
                     }
                 }
             }
-            .confirmationDialog("مسح سجل المحادثة؟", isPresented: $showClearConfirm, titleVisibility: .visible) {
+            .alert("مسح سجل المحادثة؟", isPresented: $showClearConfirm) {
                 Button("مسح المحادثة", role: .destructive) {
                     Task { await viewModel.clearHistory() }
                 }
                 Button("إلغاء", role: .cancel) {}
+            } message: {
+                Text("سيتم حذف جميع الرسائل السابقة من شاشة المساعد.")
             }
             .task {
                 await viewModel.loadHistory()

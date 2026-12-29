@@ -1,18 +1,37 @@
 import Foundation
 import Speech
 
-/// On-device Arabic & Iraqi speech-to-text transcription using Apple's Speech framework
-/// when running in local standalone mode without a remote OpenAI backend server.
+/// Thread-safe, crash-proof on-device Arabic & Iraqi speech-to-text recognizer using Apple Speech.
+/// Properly retains the recognizer and task, guards continuation with NSLock,
+/// falls back to the best partial transcript, and enforces a timeout so it never hangs.
 final class AppleSpeechRecognizer {
     static let shared = AppleSpeechRecognizer()
+
+    private let lock = NSLock()
+    private var activeRecognizer: SFSpeechRecognizer?
+    private var activeTask: SFSpeechRecognitionTask?
+
     private init() {}
 
     func requestAuthorization() async -> Bool {
-        await withCheckedContinuation { continuation in
+        let current = SFSpeechRecognizer.authorizationStatus()
+        if current == .authorized { return true }
+        if current == .denied || current == .restricted { return false }
+
+        return await withCheckedContinuation { continuation in
             SFSpeechRecognizer.requestAuthorization { status in
                 continuation.resume(returning: status == .authorized)
             }
         }
+    }
+
+    func cancelActiveRecognition() {
+        lock.lock()
+        let task = activeTask
+        activeTask = nil
+        activeRecognizer = nil
+        lock.unlock()
+        task?.cancel()
     }
 
     func transcribeAudioFile(at url: URL) async throws -> String {
@@ -21,53 +40,120 @@ final class AppleSpeechRecognizer {
             throw NSError(
                 domain: "MoneyMindSpeech",
                 code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "يرجى السماح بصلاحية «التعرف على الكلام» من إعدادات الآيفون لتحويل الصوت إلى نص."]
+                userInfo: [NSLocalizedDescriptionKey: "يرجى تفعيل صلاحية «التعرف على الكلام» من إعدادات الآيفون ← MoneyMind AI."]
             )
         }
 
-        let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ar-IQ"))
-            ?? SFSpeechRecognizer(locale: Locale(identifier: "ar-SA"))
-            ?? SFSpeechRecognizer(locale: Locale(identifier: "ar"))
+        // Prefer Iraqi Arabic, gracefully fall back to Saudi/Standard Arabic
+        let candidateLocales = ["ar-IQ", "ar-SA", "ar-AE", "ar"]
+        var chosenRecognizer: SFSpeechRecognizer?
+        for id in candidateLocales {
+            if let rec = SFSpeechRecognizer(locale: Locale(identifier: id)), rec.isAvailable {
+                chosenRecognizer = rec
+                break
+            }
+        }
 
-        guard let recognizer, recognizer.isAvailable else {
+        guard let recognizer = chosenRecognizer else {
             throw NSError(
                 domain: "MoneyMindSpeech",
                 code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "خدمة التعرف على الكلام باللغة العربية غير متوفرة حالياً، يمكنك الكتابة مباشرة في الحقل أدناه."]
+                userInfo: [NSLocalizedDescriptionKey: "التعرف على الكلام باللغة العربية غير متاح حالياً على الجهاز. تأكد من تفعيل الإملاء (Dictation) أو استخدم الإدخال الكتابي/اليدوي."]
             )
         }
 
+        cancelActiveRecognition()
+
         let request = SFSpeechURLRecognitionRequest(url: url)
-        request.shouldReportPartialResults = false
+        request.shouldReportPartialResults = true
         request.taskHint = .dictation
+        request.contextualStrings = [
+            "دينار", "ألف", "آلاف", "ألفين", "مليون", "ونص", "وربع",
+            "ورقة", "ورقتين", "دولار", "صرفت", "دفعت", "اشتريت", "شريت",
+            "استلمت", "قبضت", "راتبي", "بنزين", "غداء", "عشاء", "ريوك",
+            "ملابس", "هدوم", "مسواك", "مولدة", "كروة", "تكسي", "مطعم"
+        ]
 
         return try await withCheckedThrowingContinuation { continuation in
+            let stateLock = NSLock()
             var hasResumed = false
-            recognizer.recognitionTask(with: request) { result, error in
-                if hasResumed { return }
+            var bestPartial = ""
 
-                if let error {
-                    hasResumed = true
-                    continuation.resume(throwing: NSError(
-                        domain: "MoneyMindSpeech",
-                        code: 3,
-                        userInfo: [NSLocalizedDescriptionKey: "تعذر تحويل الصوت إلى نص: \(error.localizedDescription)"]
-                    ))
+            func finish(with result: Result<String, Error>) {
+                stateLock.lock()
+                if hasResumed {
+                    stateLock.unlock()
                     return
                 }
+                hasResumed = true
+                stateLock.unlock()
 
-                if let result, result.isFinal {
-                    hasResumed = true
-                    let transcript = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if transcript.isEmpty {
-                        continuation.resume(throwing: NSError(
-                            domain: "MoneyMindSpeech",
-                            code: 4,
-                            userInfo: [NSLocalizedDescriptionKey: "لم يتم التقاط كلام واضح، يرجى المحاولة مرة أخرى بصوت واضح."]
-                        ))
-                    } else {
-                        continuation.resume(returning: transcript)
+                self.lock.lock()
+                self.activeTask?.cancel()
+                self.activeTask = nil
+                self.activeRecognizer = nil
+                self.lock.unlock()
+
+                continuation.resume(with: result)
+            }
+
+            let task = recognizer.recognitionTask(with: request) { result, error in
+                if let result {
+                    let formatted = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !formatted.isEmpty {
+                        stateLock.lock()
+                        bestPartial = formatted
+                        stateLock.unlock()
                     }
+                    if result.isFinal {
+                        if !formatted.isEmpty {
+                            finish(with: .success(formatted))
+                        } else {
+                            finish(with: .failure(NSError(
+                                domain: "MoneyMindSpeech",
+                                code: 4,
+                                userInfo: [NSLocalizedDescriptionKey: "لم يتم سماع كلام واضح، تحدث بصوت أوضح وحاول مجدداً."]
+                            )))
+                        }
+                        return
+                    }
+                }
+
+                if let error {
+                    stateLock.lock()
+                    let fallback = bestPartial
+                    stateLock.unlock()
+
+                    if !fallback.isEmpty {
+                        finish(with: .success(fallback))
+                    } else {
+                        finish(with: .failure(NSError(
+                            domain: "MoneyMindSpeech",
+                            code: 3,
+                            userInfo: [NSLocalizedDescriptionKey: "تعذر فهم الصوت: \(error.localizedDescription)"]
+                        )))
+                    }
+                }
+            }
+
+            self.lock.lock()
+            self.activeRecognizer = recognizer
+            self.activeTask = task
+            self.lock.unlock()
+
+            // Safety timeout (15s) so recognition can never hang forever
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 15.0) {
+                stateLock.lock()
+                let fallback = bestPartial
+                stateLock.unlock()
+                if !fallback.isEmpty {
+                    finish(with: .success(fallback))
+                } else {
+                    finish(with: .failure(NSError(
+                        domain: "MoneyMindSpeech",
+                        code: 5,
+                        userInfo: [NSLocalizedDescriptionKey: "انتهت مهلة تحليل الصوت، يرجى المحاولة مرة أخرى."]
+                    )))
                 }
             }
         }

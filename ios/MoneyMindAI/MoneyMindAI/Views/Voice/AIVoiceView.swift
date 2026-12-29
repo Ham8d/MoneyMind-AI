@@ -3,19 +3,20 @@ import SwiftUI
 struct AIVoiceView: View {
     @Environment(AppState.self) private var appState
     @State private var viewModel = VoiceViewModel()
+    @State private var showingManualAdd = false
 
     private let examplePhrases = [
+        "صرفت ٢٥ ألف للبنزين",
         "اشتريت غداء بعشرة آلاف دينار",
-        "دفعت 25 ألف للبنزين",
         "استلمت راتبي مليون ونصف",
         "اشتريت ملابس بـ 75 ألف",
-        "استلمت 50 ألف من العمل"
+        "صرفت 15 ألف غداء و25 ألف بنزين"
     ]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
+                VStack(spacing: 20) {
                     // Header
                     VStack(spacing: 8) {
                         Text("التسجيل الصوتي الذكي")
@@ -27,31 +28,23 @@ struct AIVoiceView: View {
                             .foregroundStyle(MoneyMindTheme.textSecondary)
                             .multilineTextAlignment(.center)
 
-                        NavigationLink {
-                            AIBackendSettingsView()
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: DirectOpenAIService.shared.isConfigured || !APIConfig.isLocalMode ? "sparkles" : "key.fill")
-                                    .font(.system(size: 11.5, weight: .bold))
-                                Text(
-                                    DirectOpenAIService.shared.isConfigured || !APIConfig.isLocalMode
-                                    ? "OpenAI GPT-4o + Whisper مفعّل ✓"
-                                    : "اضغط هنا لإدخال مفتاح OpenAI للذكاء الفائق"
-                                )
+                        HStack(spacing: 6) {
+                            Image(systemName: "waveform.circle.fill")
+                                .font(.system(size: 12))
+                            Text("Apple Speech • اللهجة العراقية والفصحى")
                                 .font(.system(size: 12, weight: .semibold))
-                            }
-                            .foregroundStyle(DirectOpenAIService.shared.isConfigured || !APIConfig.isLocalMode ? MoneyMindTheme.income : MoneyMindTheme.accent)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(DirectOpenAIService.shared.isConfigured || !APIConfig.isLocalMode ? MoneyMindTheme.incomeSoft : MoneyMindTheme.accentSoft)
-                            .clipShape(Capsule())
                         }
+                        .foregroundStyle(MoneyMindTheme.accent)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(MoneyMindTheme.accentSoft)
+                        .clipShape(Capsule())
                     }
                     .padding(.top, 10)
 
-                    // Center Voice Orb (visible in idle / listening / processing)
+                    // Center Voice Orb
                     if viewModel.phase == .idle || viewModel.phase == .listening || viewModel.phase == .processing {
-                        VStack(spacing: 18) {
+                        VStack(spacing: 16) {
                             VoiceOrbView(
                                 isListening: viewModel.phase == .listening,
                                 isProcessing: viewModel.phase == .processing,
@@ -74,7 +67,7 @@ struct AIVoiceView: View {
                                 .appleGlass(cornerRadius: 20)
                             }
                         }
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 6)
                     }
 
                     // Error banner
@@ -92,7 +85,6 @@ struct AIVoiceView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
 
-                    // Phase-specific content
                     switch viewModel.phase {
                     case .idle:
                         idleHelperSection
@@ -111,8 +103,30 @@ struct AIVoiceView: View {
                 .padding(.horizontal, 18)
                 .padding(.bottom, 32)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(MoneyMindTheme.background.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingManualAdd = true
+                    } label: {
+                        Label("إضافة يدوية", systemImage: "plus.circle.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.accent)
+                    }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("تم") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                    .fontWeight(.bold)
+                }
+            }
+            .sheet(isPresented: $showingManualAdd) {
+                TransactionEditorSheet(mode: .create)
+            }
         }
     }
 
@@ -123,9 +137,9 @@ struct AIVoiceView: View {
         case .listening:
             return "جاري الاستماع... اضغط مرة أخرى عند الانتهاء"
         case .processing:
-            return "جاري تحويل الكلام إلى نص واستخراج العمليات بالذكاء الاصطناعي..."
+            return "جاري تحويل الصوت وفهم العملية المالية..."
         case .needsClarification:
-            return "نحتاج توضيحاً بسيطاً قبل حفظ العملية"
+            return "نحتاج توضيح المبلغ قبل حفظ العملية"
         case .reviewing:
             return "راجع العمليات المستخرجة وعدّلها ثم اضغط تأكيد للحفظ"
         case .saving:
@@ -138,7 +152,32 @@ struct AIVoiceView: View {
     private var idleHelperSection: some View {
         @Bindable var viewModel = self.viewModel
         return VStack(spacing: 16) {
-            // Quick examples (tappable to test/try instantly)
+            // Quick Text Input
+            VStack(alignment: .leading, spacing: 10) {
+                Text("أو اكتب جملتك المالية مباشرة")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.textSecondary)
+
+                HStack(spacing: 8) {
+                    TextField("مثال: صرفت ٢٥ ألف بنزين وعشرة آلاف غداء", text: $viewModel.quickTextInput)
+                        .font(.system(size: 14))
+                        .padding(12)
+                        .background(MoneyMindTheme.secondarySurface)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                    Button {
+                        Task { await viewModel.processTypedUtterance() }
+                    } label: {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 28, weight: .semibold))
+                            .foregroundStyle(MoneyMindTheme.accent)
+                    }
+                    .disabled(viewModel.quickTextInput.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .appleCard(cornerRadius: 20, padding: 16)
+
+            // Quick examples (tappable)
             VStack(alignment: .leading, spacing: 12) {
                 Text("أمثلة يمكنك قولها (أو اضغط للتجربة)")
                     .font(.system(size: 14, weight: .bold))
@@ -172,34 +211,6 @@ struct AIVoiceView: View {
                 }
             }
             .appleCard()
-
-            // Quick Text Input Mode (for quiet places / Simulator testing)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("أو اكتب جملتك المالية مباشرة")
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(MoneyMindTheme.textSecondary)
-
-                HStack(spacing: 8) {
-                    TextField("مثال: اشتريت غداء بـ 10 آلاف وبنزين بـ 25 ألف", text: $viewModel.quickTextInput)
-                        .font(.system(size: 14))
-                        .padding(12)
-                        .background(MoneyMindTheme.secondarySurface)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                    Button {
-                        Task { await viewModel.processTypedUtterance() }
-                    } label: {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 44, height: 44)
-                            .background(MoneyMindTheme.aiGradient)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-                    .disabled(viewModel.quickTextInput.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-            .appleCard(cornerRadius: 20, padding: 16)
         }
     }
 
@@ -209,7 +220,7 @@ struct AIVoiceView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(MoneyMindTheme.textPrimary)
 
-            Text("مثال: «اشتريت غداء بعشرة آلاف ودفعت 25 ألف للبنزين»")
+            Text("مثال: «صرفت ٢٥ ألف للبنزين واشتريت غداء بعشرة آلاف»")
                 .font(.system(size: 13))
                 .foregroundStyle(MoneyMindTheme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -225,10 +236,10 @@ struct AIVoiceView: View {
 
     private var processingCard: some View {
         VStack(spacing: 12) {
-            Text("جاري التحليل الذكي...")
+            Text("جاري التحليل...")
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(MoneyMindTheme.textPrimary)
-            Text("يتم تطبيق ذاكرتك المالية الشخصية واستخراج التفاصيل بدقة دون حفظ تلقائي.")
+            Text("يتم تحويل كلامك باللهجة العراقية وتطبيق ذاكرتك المالية دون حفظ تلقائي.")
                 .font(.system(size: 13.5))
                 .foregroundStyle(MoneyMindTheme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -283,8 +294,7 @@ struct AIVoiceView: View {
     }
 
     private var reviewAndConfirmSection: some View {
-        @Bindable var viewModel = self.viewModel
-        return VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
             if let transcript = viewModel.currentSession?.transcript {
                 transcriptCard(transcript)
             }
@@ -299,13 +309,22 @@ struct AIVoiceView: View {
                     .foregroundStyle(MoneyMindTheme.accent)
             }
 
-            ForEach($viewModel.editableDrafts) { $draft in
+            ForEach(viewModel.editableDrafts) { draft in
                 DraftTransactionReviewCard(
-                    draft: $draft,
-                    categories: appState.categories
-                ) {
-                    viewModel.removeDraft(id: draft.id)
-                }
+                    draft: draft,
+                    categories: appState.categories,
+                    onUpdate: { updated in
+                        if let idx = viewModel.editableDrafts.firstIndex(where: { $0.id == updated.id }) {
+                            viewModel.editableDrafts[idx] = updated
+                        }
+                    },
+                    onDelete: {
+                        let idToRemove = draft.id
+                        DispatchQueue.main.async {
+                            viewModel.removeDraft(id: idToRemove)
+                        }
+                    }
+                )
             }
 
             HStack(spacing: 12) {

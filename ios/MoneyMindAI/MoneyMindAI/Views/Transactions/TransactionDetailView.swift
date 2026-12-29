@@ -115,7 +115,7 @@ struct TransactionDetailView: View {
                     dismiss()
                 }
             }
-            .confirmationDialog("هل أنت متأكد من حذف هذه العملية؟", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
+            .alert("حذف العملية؟", isPresented: $showingDeleteConfirm) {
                 Button("حذف نهائياً", role: .destructive) {
                     Task {
                         isDeleting = true
@@ -125,6 +125,8 @@ struct TransactionDetailView: View {
                     }
                 }
                 Button("إلغاء", role: .cancel) {}
+            } message: {
+                Text("هل أنت متأكد من حذف هذه العملية نهائياً؟")
             }
         }
     }

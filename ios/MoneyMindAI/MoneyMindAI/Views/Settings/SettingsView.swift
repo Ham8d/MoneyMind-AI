@@ -2,11 +2,10 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
     @State private var viewModel = SettingsViewModel()
 
-    @State private var showClearDataConfirm = false
-    @State private var showDeleteAccountConfirm = false
-    @State private var showLogoutConfirm = false
+    @State private var showClearDataAlert = false
 
     private var biometric: BiometricKind {
         BiometricAuthManager.shared.availableBiometric
@@ -32,7 +31,7 @@ struct SettingsView: View {
                                 Text(user.fullName)
                                     .font(.system(size: 17, weight: .bold))
                                     .foregroundStyle(MoneyMindTheme.textPrimary)
-                                Text(user.email)
+                                Text("حفظ محلي آمن على الآيفون")
                                     .font(.system(size: 13))
                                     .foregroundStyle(MoneyMindTheme.textSecondary)
                             }
@@ -98,20 +97,8 @@ struct SettingsView: View {
                     }
                 }
 
-                // AI Financial Memory & OpenAI Backend Connection
-                Section("الذكاء الاصطناعي") {
-                    NavigationLink {
-                        AIBackendSettingsView()
-                    } label: {
-                        HStack {
-                            Label("ربط الذكاء الاصطناعي (OpenAI)", systemImage: "sparkles")
-                            Spacer()
-                            Text(APIConfig.isLocalMode ? "محلي" : "سحابي")
-                                .font(.system(size: 12.5, weight: .medium))
-                                .foregroundStyle(MoneyMindTheme.textSecondary)
-                        }
-                    }
-
+                // Financial Memory
+                Section("الذاكرة المالية") {
                     NavigationLink {
                         FinancialMemoryView(viewModel: viewModel)
                     } label: {
@@ -119,27 +106,13 @@ struct SettingsView: View {
                     }
                 }
 
-                // Data Management & Account Deletion
-                Section("إدارة البيانات والحساب") {
-                    Button {
-                        showClearDataConfirm = true
-                    } label: {
-                        Label("مسح جميع البيانات المالية", systemImage: "eraser.fill")
-                            .foregroundStyle(MoneyMindTheme.warning)
-                    }
-
+                // Data Management
+                Section("إدارة البيانات") {
                     Button(role: .destructive) {
-                        showDeleteAccountConfirm = true
+                        showClearDataAlert = true
                     } label: {
-                        Label("حذف الحساب والبيانات نهائياً", systemImage: "person.crop.circle.badge.xmark")
+                        Label("مسح جميع البيانات المالية", systemImage: "trash")
                             .foregroundStyle(MoneyMindTheme.expense)
-                    }
-
-                    Button {
-                        showLogoutConfirm = true
-                    } label: {
-                        Label("تسجيل الخروج", systemImage: "rectangle.portrait.and.arrow.right")
-                            .foregroundStyle(MoneyMindTheme.textPrimary)
                     }
                 }
 
@@ -148,7 +121,7 @@ struct SettingsView: View {
                     HStack {
                         Label("إصدار التطبيق", systemImage: "info.circle")
                         Spacer()
-                        Text("1.0.0")
+                        Text("1.0.4")
                             .foregroundStyle(MoneyMindTheme.textSecondary)
                     }
 
@@ -175,7 +148,7 @@ struct SettingsView: View {
                     }
                 }
 
-                // Minimalist Apple-style Developer Signature Footer
+                // Developer Signature Footer
                 Section {
                     VStack(spacing: 4) {
                         Text("MoneyMind AI")
@@ -194,23 +167,20 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(MoneyMindTheme.background)
             .navigationTitle("الإعدادات")
-            .confirmationDialog("مسح جميع العمليات والمحادثات والذاكرة المالية؟", isPresented: $showClearDataConfirm, titleVisibility: .visible) {
-                Button("نعم، امسح البيانات المالية", role: .destructive) {
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("إغلاق") { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
+            .alert("مسح جميع البيانات المالية؟", isPresented: $showClearDataAlert) {
+                Button("نعم، امسح الكل", role: .destructive) {
                     Task { await viewModel.clearFinancialData(appState: appState) }
                 }
                 Button("إلغاء", role: .cancel) {}
-            }
-            .confirmationDialog("هل أنت متأكد من حذف حسابك وجميع بياناتك نهائياً؟ لا يمكن التراجع عن هذا الإجراء.", isPresented: $showDeleteAccountConfirm, titleVisibility: .visible) {
-                Button("حذف الحساب نهائياً", role: .destructive) {
-                    Task { await viewModel.deleteAccount(appState: appState) }
-                }
-                Button("إلغاء", role: .cancel) {}
-            }
-            .confirmationDialog("تسجيل الخروج من MoneyMind AI؟", isPresented: $showLogoutConfirm, titleVisibility: .visible) {
-                Button("تسجيل الخروج", role: .destructive) {
-                    Task { await appState.signOut() }
-                }
-                Button("إلغاء", role: .cancel) {}
+            } message: {
+                Text("سيتم حذف جميع العمليات والمحادثات والذاكرة المالية المحفوظة على الجهاز والبدء من جديد.")
             }
         }
     }

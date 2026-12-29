@@ -1,26 +1,39 @@
 import SwiftUI
 
 struct DraftTransactionReviewCard: View {
-    @Binding var draft: VoiceDraftTransaction
+    let draft: VoiceDraftTransaction
     let categories: [Category]
+    let onUpdate: (VoiceDraftTransaction) -> Void
     let onDelete: () -> Void
 
     @State private var amountText: String = ""
+    @State private var descriptionText: String = ""
+    @State private var selectedType: TransactionType = .expense
+    @State private var selectedCurrency: String = "IQD"
+    @State private var selectedCategoryId: String = ""
+    @State private var rememberMerchant: Bool = true
 
     private var filteredCategories: [Category] {
-        categories.filter { $0.type == draft.type }
+        categories.filter { $0.type == selectedType }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // Top bar: type badge + memory badge + delete
+            // Top bar: type toggle + memory badge + delete
             HStack {
-                Picker("النوع", selection: $draft.type) {
+                Picker("النوع", selection: $selectedType) {
                     Text("مصروف").tag(TransactionType.expense)
                     Text("إيراد").tag(TransactionType.income)
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 170)
+                .onChange(of: selectedType) { _, newType in
+                    let validCats = categories.filter { $0.type == newType }
+                    if !validCats.contains(where: { $0.id == selectedCategoryId }) {
+                        selectedCategoryId = validCats.first?.id ?? ""
+                    }
+                    syncChanges()
+                }
 
                 if draft.matchedMemoryId != nil {
                     HStack(spacing: 4) {
@@ -46,6 +59,7 @@ struct DraftTransactionReviewCard: View {
                         .background(MoneyMindTheme.expenseSoft)
                         .clipShape(Circle())
                 }
+                .buttonStyle(.plain)
             }
 
             // Amount + Currency
@@ -61,9 +75,7 @@ struct DraftTransactionReviewCard: View {
                         .padding(12)
                         .background(MoneyMindTheme.secondarySurface)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .onChange(of: amountText) { _, newValue in
-                            draft.amount = ArabicNumberConverter.parseDouble(from: newValue)
-                        }
+                        .onChange(of: amountText) { _, _ in syncChanges() }
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -71,7 +83,7 @@ struct DraftTransactionReviewCard: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(MoneyMindTheme.textSecondary)
 
-                    Picker("العملة", selection: $draft.currency) {
+                    Picker("العملة", selection: $selectedCurrency) {
                         ForEach(SupportedCurrency.allCases) { c in
                             Text(c.rawValue).tag(c.rawValue)
                         }
@@ -81,33 +93,29 @@ struct DraftTransactionReviewCard: View {
                     .padding(.vertical, 11)
                     .background(MoneyMindTheme.secondarySurface)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .onChange(of: selectedCurrency) { _, _ in syncChanges() }
                 }
             }
 
             // Category selector
-            VStack(alignment: .leading, spacing: 4) {
-                Text("التصنيف")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(MoneyMindTheme.textSecondary)
+            if !filteredCategories.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("التصنيف")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(MoneyMindTheme.textSecondary)
 
-                Picker("التصنيف", selection: Binding(
-                    get: { draft.categoryId ?? filteredCategories.first?.id ?? "" },
-                    set: { newId in
-                        draft.categoryId = newId
-                        if let cat = categories.first(where: { $0.id == newId }) {
-                            draft.categoryName = cat.nameAr
+                    Picker("التصنيف", selection: $selectedCategoryId) {
+                        ForEach(filteredCategories) { cat in
+                            Label(cat.nameAr, systemImage: cat.icon).tag(cat.id)
                         }
                     }
-                )) {
-                    ForEach(filteredCategories) { cat in
-                        Label(cat.nameAr, systemImage: cat.icon).tag(cat.id)
-                    }
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(MoneyMindTheme.secondarySurface)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .onChange(of: selectedCategoryId) { _, _ in syncChanges() }
                 }
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(MoneyMindTheme.secondarySurface)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
 
             // Description
@@ -116,15 +124,16 @@ struct DraftTransactionReviewCard: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
 
-                TextField("وصف العملية", text: $draft.description)
+                TextField("وصف العملية", text: $descriptionText)
                     .font(.system(size: 14.5))
                     .padding(12)
                     .background(MoneyMindTheme.secondarySurface)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .onChange(of: descriptionText) { _, _ in syncChanges() }
             }
 
             // Learn to Financial Memory toggle
-            Toggle(isOn: $draft.rememberMerchant) {
+            Toggle(isOn: $rememberMerchant) {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
                         .font(.system(size: 12))
@@ -135,12 +144,41 @@ struct DraftTransactionReviewCard: View {
                 }
             }
             .tint(MoneyMindTheme.accent)
+            .onChange(of: rememberMerchant) { _, _ in syncChanges() }
         }
         .appleCard(cornerRadius: 22, padding: 16)
-        .onAppear {
-            if let amt = draft.amount {
-                amountText = amt.truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", amt) : "\(amt)"
-            }
+        .onAppear(perform: loadFromDraft)
+    }
+
+    private func loadFromDraft() {
+        selectedType = draft.type
+        selectedCurrency = draft.currency
+        descriptionText = draft.description
+        rememberMerchant = draft.rememberMerchant
+        if let amt = draft.amount {
+            amountText = amt.truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", amt) : "\(amt)"
+        } else {
+            amountText = ""
         }
+        let validCats = categories.filter { $0.type == draft.type }
+        if let cid = draft.categoryId, validCats.contains(where: { $0.id == cid }) {
+            selectedCategoryId = cid
+        } else {
+            selectedCategoryId = validCats.first?.id ?? ""
+        }
+    }
+
+    private func syncChanges() {
+        var updated = draft
+        updated.type = selectedType
+        updated.amount = ArabicNumberConverter.parseDouble(from: amountText)
+        updated.currency = selectedCurrency
+        updated.categoryId = selectedCategoryId.isEmpty ? nil : selectedCategoryId
+        if let cat = categories.first(where: { $0.id == selectedCategoryId }) {
+            updated.categoryName = cat.nameAr
+        }
+        updated.description = descriptionText
+        updated.rememberMerchant = rememberMerchant
+        onUpdate(updated)
     }
 }

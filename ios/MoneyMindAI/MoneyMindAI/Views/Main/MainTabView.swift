@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// Clean Apple-standard 5-tab navigation (avoids iOS 6-tab "More" controller crashes).
+/// Settings is always 1 tap away from the Dashboard header.
 struct MainTabView: View {
     @Environment(AppState.self) private var appState
 
@@ -21,7 +23,7 @@ struct MainTabView: View {
 
             AIVoiceView()
                 .tabItem {
-                    Label("صوتي AI", systemImage: "mic.fill")
+                    Label("صوتي", systemImage: "mic.fill")
                 }
                 .tag(MainTab.voice)
 
@@ -36,12 +38,6 @@ struct MainTabView: View {
                     Label("المساعد", systemImage: "sparkles")
                 }
                 .tag(MainTab.assistant)
-
-            SettingsView()
-                .tabItem {
-                    Label("الإعدادات", systemImage: "gearshape.fill")
-                }
-                .tag(MainTab.settings)
         }
         .tint(MoneyMindTheme.accent)
     }

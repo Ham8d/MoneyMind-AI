@@ -23,6 +23,15 @@ struct TransactionEditorSheet: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
 
+    private let quickAmountsIQD: [(label: String, value: Int)] = [
+        ("5 ألف", 5_000),
+        ("10 ألف", 10_000),
+        ("25 ألف", 25_000),
+        ("50 ألف", 50_000),
+        ("100 ألف", 100_000),
+        ("250 ألف", 250_000)
+    ]
+
     private var filteredCategories: [Category] {
         appState.categories.filter { $0.type == type }
     }
@@ -42,9 +51,32 @@ struct TransactionEditorSheet: View {
                         }
                     }
 
-                    TextField("المبلغ (يدعم الأرقام العربية والإنجليزية)", text: $amountText)
+                    TextField("أدخل المبلغ (مثال: 25000)", text: $amountText)
                         .keyboardType(.decimalPad)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+
+                    // Quick 1-tap IQD amount chips
+                    if currency == "IQD" {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(quickAmountsIQD, id: \.value) { chip in
+                                    Button {
+                                        amountText = "\(chip.value)"
+                                    } label: {
+                                        Text(chip.label)
+                                            .font(.system(size: 12.5, weight: .semibold))
+                                            .foregroundStyle(MoneyMindTheme.accent)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .background(MoneyMindTheme.accentSoft)
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
 
                     Picker("العملة", selection: $currency) {
                         ForEach(SupportedCurrency.allCases) { item in
@@ -54,13 +86,15 @@ struct TransactionEditorSheet: View {
                 }
 
                 Section("التفاصيل") {
-                    Picker("التصنيف", selection: $selectedCategoryId) {
-                        ForEach(filteredCategories) { cat in
-                            Label(cat.nameAr, systemImage: cat.icon).tag(cat.id)
+                    if !filteredCategories.isEmpty {
+                        Picker("التصنيف", selection: $selectedCategoryId) {
+                            ForEach(filteredCategories) { cat in
+                                Label(cat.nameAr, systemImage: cat.icon).tag(cat.id)
+                            }
                         }
                     }
 
-                    TextField("وصف العملية", text: $descriptionText)
+                    TextField("وصف العملية (مثال: غداء، بنزين، راتب)", text: $descriptionText)
                     TextField("اسم المتجر أو المكان (اختياري)", text: $merchantName)
                     DatePicker("التاريخ والوقت", selection: $date)
                     TextField("ملاحظات إضافية (اختياري)", text: $notes, axis: .vertical)
@@ -74,19 +108,44 @@ struct TransactionEditorSheet: View {
                             .font(.system(size: 13.5, weight: .medium))
                     }
                 }
+
+                Section {
+                    Button {
+                        Task { await save() }
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if isSaving {
+                                ProgressView()
+                            } else {
+                                Text(isEditMode ? "حفظ التعديلات" : "إضافة العملية")
+                                    .font(.system(size: 16, weight: .bold))
+                            }
+                            Spacer()
+                        }
+                    }
+                    .disabled(isSaving)
+                }
             }
-            .navigationTitle(isEditMode ? "تعديل العملية" : "إضافة عملية جديدة")
+            .navigationTitle(isEditMode ? "تعديل العملية" : "إضافة عملية يدوية")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("إلغاء") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(isSaving ? "جاري الحفظ..." : "حفظ") {
+                    Button(isSaving ? "..." : "حفظ") {
                         Task { await save() }
                     }
                     .fontWeight(.bold)
                     .disabled(isSaving)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("تم") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                    .fontWeight(.bold)
                 }
             }
             .onAppear(perform: populateInitialValues)
@@ -107,7 +166,12 @@ struct TransactionEditorSheet: View {
             type = tx.type
             amountText = tx.amount.truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", tx.amount) : "\(tx.amount)"
             currency = tx.currency
-            selectedCategoryId = tx.category?.id ?? filteredCategories.first?.id ?? ""
+            let validCats = appState.categories.filter { $0.type == tx.type }
+            if let cid = tx.category?.id, validCats.contains(where: { $0.id == cid }) {
+                selectedCategoryId = cid
+            } else {
+                selectedCategoryId = validCats.first?.id ?? ""
+            }
             descriptionText = tx.description
             merchantName = tx.merchantName ?? ""
             date = tx.parsedDate
@@ -121,11 +185,12 @@ struct TransactionEditorSheet: View {
             errorMessage = "يرجى إدخال مبلغ صحيح أكبر من صفر"
             return
         }
-        let cleanDesc = descriptionText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanDesc.isEmpty else {
-            errorMessage = "يرجى إدخال وصف للعملية"
-            return
-        }
+
+        let selectedCategoryName = filteredCategories.first(where: { $0.id == selectedCategoryId })?.nameAr
+        let rawDesc = descriptionText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanDesc = rawDesc.isEmpty
+            ? (selectedCategoryName ?? (type == .income ? "إيراد عام" : "مصروف عام"))
+            : rawDesc
 
         isSaving = true
         defer { isSaving = false }

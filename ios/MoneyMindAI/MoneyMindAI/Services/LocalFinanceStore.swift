@@ -404,7 +404,7 @@ final class LocalFinanceStore {
     func parseTranscript(_ transcript: String, durationSeconds: Double? = nil) throws -> VoiceSession {
         let idx = try activeAccountIndex()
         let account = db.accounts[idx]
-        let (drafts, needsClarification, question) = Self.extractDrafts(
+        let (drafts, needsClarification, question) = IraqiArabicFinancialParser.extractDrafts(
             from: transcript,
             defaultCurrency: account.settings.defaultCurrency,
             categories: account.categories,
@@ -434,8 +434,8 @@ final class LocalFinanceStore {
             throw APIError.serverError(statusCode: 404, code: "NOT_FOUND", message: "الجلسة الصوتية غير موجودة")
         }
         let old = db.accounts[idx].voiceSessions[sIdx]
-        let combined = "\(old.transcript) (\(clarification.trimmingCharacters(in: .whitespacesAndNewlines)))"
-        let (drafts, needsClarification, question) = Self.extractDrafts(
+        let combined = "\(old.transcript) \(clarification.trimmingCharacters(in: .whitespacesAndNewlines))"
+        let (drafts, needsClarification, question) = IraqiArabicFinancialParser.extractDrafts(
             from: combined,
             defaultCurrency: db.accounts[idx].settings.defaultCurrency,
             categories: db.accounts[idx].categories,
@@ -490,7 +490,7 @@ final class LocalFinanceStore {
                let cat = db.accounts[idx].categories.first(where: { $0.id == catId }) {
                 let changedCategory = i < originalDrafts.count && originalDrafts[i].categoryId != catId
                 let key = (item.merchantName?.isEmpty == false ? item.merchantName! : item.description)
-                if (changedCategory || item.merchantName != nil) && key.count >= 2 {
+                if (changedCategory || item.merchantName != nil) && key.count >= 2 && key != "مصروف عام" && key != "إيراد عام" {
                     _ = try saveMemory(phrase: key, category: cat, memoryType: changedCategory ? "correction" : "merchant_category")
                     learnedCount += 1
                 }
@@ -513,97 +513,6 @@ final class LocalFinanceStore {
         saveToDisk()
 
         return ConfirmVoiceSessionResponse(sessionId: sessionId, savedTransactions: saved, learnedMemoriesCount: learnedCount)
-    }
-
-    func storeExternalVoiceSession(
-        transcript: String,
-        drafts: [VoiceDraftTransaction],
-        needsClarification: Bool,
-        clarificationQuestion: String?,
-        durationSeconds: Double?
-    ) throws -> VoiceSession {
-        let idx = try activeAccountIndex()
-        let session = VoiceSession(
-            id: UUID().uuidString,
-            transcript: transcript.trimmingCharacters(in: .whitespacesAndNewlines),
-            languageDetected: "ar",
-            drafts: drafts,
-            needsClarification: needsClarification,
-            clarificationQuestion: clarificationQuestion,
-            status: needsClarification ? "needs_clarification" : "pending_review",
-            durationSeconds: durationSeconds,
-            createdAt: DateHelpers.toISOString(Date()),
-            confirmedAt: nil
-        )
-        db.accounts[idx].voiceSessions.insert(session, at: 0)
-        saveToDisk()
-        return session
-    }
-
-    func fetchVoiceSessionTranscript(sessionId: String) throws -> String {
-        let idx = try activeAccountIndex()
-        guard let existing = db.accounts[idx].voiceSessions.first(where: { $0.id == sessionId }) else {
-            throw APIError.serverError(statusCode: 404, code: "NOT_FOUND", message: "الجلسة الصوتية غير موجودة")
-        }
-        return existing.transcript
-    }
-
-    func updateExternalVoiceSession(
-        sessionId: String,
-        transcript: String,
-        drafts: [VoiceDraftTransaction],
-        needsClarification: Bool,
-        clarificationQuestion: String?
-    ) throws -> VoiceSession {
-        let idx = try activeAccountIndex()
-        guard let sIdx = db.accounts[idx].voiceSessions.firstIndex(where: { $0.id == sessionId }) else {
-            throw APIError.serverError(statusCode: 404, code: "NOT_FOUND", message: "الجلسة الصوتية غير موجودة")
-        }
-        let old = db.accounts[idx].voiceSessions[sIdx]
-        let updated = VoiceSession(
-            id: old.id,
-            transcript: transcript,
-            languageDetected: "ar",
-            drafts: drafts,
-            needsClarification: needsClarification,
-            clarificationQuestion: clarificationQuestion,
-            status: needsClarification ? "needs_clarification" : "pending_review",
-            durationSeconds: old.durationSeconds,
-            createdAt: old.createdAt,
-            confirmedAt: nil
-        )
-        db.accounts[idx].voiceSessions[sIdx] = updated
-        saveToDisk()
-        return updated
-    }
-
-    func prepareOpenAIAssistantContext(for question: String) throws -> (
-        learnedConfirmation: String?,
-        metrics: AssistantComputedMetrics,
-        topCategories: [CategoryBreakdownItem],
-        recentHistory: [AssistantMessage]
-    ) {
-        let idx = try activeAccountIndex()
-        let account = db.accounts[idx]
-        let learned = tryLearnMemory(accountIndex: idx, message: question)
-        let metrics = computeMetrics(for: db.accounts[idx], question: question)
-        let topCats = Self.breakdown(transactions: db.accounts[idx].transactions.filter { $0.type == .expense })
-        return (learned, metrics, topCats, account.messages)
-    }
-
-    func saveExternalAssistantExchange(
-        question: String,
-        reply: String,
-        metrics: AssistantComputedMetrics
-    ) throws -> SendAssistantMessageResponse {
-        let idx = try activeAccountIndex()
-        let now = DateHelpers.toISOString(Date())
-        let userMsg = AssistantMessage(id: UUID().uuidString, role: "user", content: question, computedMetrics: nil, createdAt: now)
-        let assistantMsg = AssistantMessage(id: UUID().uuidString, role: "assistant", content: reply, computedMetrics: metrics, createdAt: DateHelpers.toISOString(Date()))
-        db.accounts[idx].messages.append(userMsg)
-        db.accounts[idx].messages.append(assistantMsg)
-        saveToDisk()
-        return SendAssistantMessageResponse(userMessage: userMsg, assistantMessage: assistantMsg, usedAIModel: "openai-gpt-4o-mini")
     }
 
     func cancelVoiceSession(sessionId: String) {
@@ -732,7 +641,7 @@ final class LocalFinanceStore {
         )
     }
 
-    // MARK: - AI Assistant (Real Local Programmatic Data + Memory Learning)
+    // MARK: - Smart Assistant (100% Real On-Device Programmatic Data + Iraqi Q&A)
 
     func fetchMessages() throws -> [AssistantMessage] {
         let idx = try activeAccountIndex()
@@ -759,7 +668,12 @@ final class LocalFinanceStore {
         if let learned = tryLearnMemory(accountIndex: idx, message: text) {
             replyText = learned
         } else {
-            replyText = buildAnswer(question: text, metrics: metrics, topCategories: Self.breakdown(transactions: account.transactions.filter { $0.type == .expense }))
+            replyText = buildAnswer(
+                question: text,
+                account: account,
+                metrics: metrics,
+                topCategories: Self.breakdown(transactions: account.transactions.filter { $0.type == .expense })
+            )
         }
 
         let assistantMsg = AssistantMessage(
@@ -776,7 +690,7 @@ final class LocalFinanceStore {
     }
 
     private func tryLearnMemory(accountIndex idx: Int, message: String) -> String? {
-        let pattern = #"(?:تذكر\s+(?:ان|أن)\s+)?(?:كلمة\s+)?[«"']?(.+?)[»"']?\s+(?:يصنف|تصنف|تتبع|يتبع|يندرج|تندرج|صنفه|صنفها)?\s*(?:ضمن|تحت|في\s+تصنيف)\s+[«"']?(.+?)[»"']?[.!؟]?$"#
+        let pattern = #"(?:تذكر\s+(?:ان|أن)\s+|خلي\s+|صنف\s+)?(?:كلمة\s+)?[«"']?(.+?)[»"']?\s+(?:يصنف|تصنف|تتبع|يتبع|يندرج|تندرج|صنفه|صنفها)?\s*(?:ضمن|تحت|في\s+تصنيف|بتصنيف|بـ)\s*[«"']?(.+?)[»"']?[.!؟]?$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: message, range: NSRange(message.startIndex..., in: message)),
               let phraseRange = Range(match.range(at: 1), in: message),
@@ -788,14 +702,14 @@ final class LocalFinanceStore {
         let targetCat = String(message[catRange]).trimmingCharacters(in: .whitespacesAndNewlines)
         guard phrase.count >= 2, targetCat.count >= 2 else { return nil }
 
-        let normTarget = Self.normalizeArabicPhrase(targetCat)
+        let normTarget = IraqiArabicFinancialParser.normalize(targetCat)
         let matchedCat = db.accounts[idx].categories.first {
-            Self.normalizeArabicPhrase($0.nameAr).contains(normTarget) || normTarget.contains(Self.normalizeArabicPhrase($0.nameAr))
+            IraqiArabicFinancialParser.normalize($0.nameAr).contains(normTarget) || normTarget.contains(IraqiArabicFinancialParser.normalize($0.nameAr))
         } ?? db.accounts[idx].categories.first
 
         guard let cat = matchedCat else { return nil }
         _ = try? saveMemory(phrase: phrase, category: cat, memoryType: "merchant_category")
-        return "تم حفظ ذلك في ذاكرتك المالية الخاصة. من الآن فصاعداً سأصنّف «\(phrase)» تلقائياً ضمن «\(cat.nameAr)»."
+        return "تم الحفظ في ذاكرتك المالية. من الآن فصاعداً سأصنّف «\(phrase)» تلقائياً ضمن «\(cat.nameAr)»."
     }
 
     private func computeMetrics(for account: StoredAccount, question: String) -> AssistantComputedMetrics {
@@ -815,16 +729,16 @@ final class LocalFinanceStore {
         let monthExp = monthTxs.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
         let prevExp = prevMonthTxs.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
 
-        let normQ = Self.normalizeArabicPhrase(question)
+        let normQ = IraqiArabicFinancialParser.normalize(question)
         let stopwords: Set<String> = ["مصروفات", "ايرادات", "اخري", "والمواصلات", "والطعام"]
         var matchedCatQuery: AssistantMatchedCategory? = nil
 
         for cat in account.categories {
-            let tokens = Self.normalizeArabicPhrase(cat.nameAr)
+            let tokens = IraqiArabicFinancialParser.normalize(cat.nameAr)
                 .split(separator: " ")
                 .map { String($0) }
                 .filter { $0.count >= 3 && !stopwords.contains($0) }
-            let hit = normQ.contains(Self.normalizeArabicPhrase(cat.nameAr)) || tokens.contains { tok in
+            let hit = normQ.contains(IraqiArabicFinancialParser.normalize(cat.nameAr)) || tokens.contains { tok in
                 let stem = tok.hasPrefix("ال") ? String(tok.dropFirst(2)) : tok
                 return stem.count >= 3 && !stopwords.contains(stem) && normQ.contains(stem)
             }
@@ -869,18 +783,38 @@ final class LocalFinanceStore {
         )
     }
 
-    private func buildAnswer(question: String, metrics: AssistantComputedMetrics, topCategories: [CategoryBreakdownItem]) -> String {
-        let norm = Self.normalizeArabicPhrase(question)
-        let fmt: (Double) -> String = { CurrencyFormatter.format($0, currency: metrics.currency) }
+    private func buildAnswer(
+        question: String,
+        account: StoredAccount,
+        metrics: AssistantComputedMetrics,
+        topCategories: [CategoryBreakdownItem]
+    ) -> String {
+        let norm = IraqiArabicFinancialParser.normalize(question)
+        let numFmt = account.settings.displayNumberFormat
+        let fmt: (Double) -> String = { CurrencyFormatter.format($0, currency: metrics.currency, numberFormat: numFmt) }
+        let cal = Calendar.current
 
         if let cat = metrics.matchedCategoryQuery {
             if norm.contains("اسبوع") {
                 return "صرفت على «\(cat.categoryNameAr)» خلال هذا الأسبوع \(fmt(cat.thisWeekExpense))."
             }
-            return "إجمالي مصروفاتك على «\(cat.categoryNameAr)» هذا الشهر هو \(fmt(cat.thisMonthExpense)) (\(cat.transactionCountThisMonth) عمليات)، والإجمالي الكلي \(fmt(cat.allTimeExpense))."
+            return "مصروفاتك على «\(cat.categoryNameAr)» هذا الشهر: \(fmt(cat.thisMonthExpense)) (\(cat.transactionCountThisMonth) عمليات)، والإجمالي الكلي: \(fmt(cat.allTimeExpense))."
         }
 
-        if norm.contains("قارن") || norm.contains("الشهر الماضي") {
+        if norm.contains("اليوم") {
+            let todayTxs = account.transactions.filter { cal.isDateInToday($0.parsedDate) }
+            let todayExp = todayTxs.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
+            let todayInc = todayTxs.filter { $0.type == .income }.reduce(0) { $0 + $1.amount }
+            return "اليوم صرفت \(fmt(todayExp)) واستلمت \(fmt(todayInc)) (إجمالي \(todayTxs.count) عمليات)."
+        }
+
+        if norm.contains("امس") || norm.contains("البارحه") {
+            let yTxs = account.transactions.filter { cal.isDateInYesterday($0.parsedDate) }
+            let yExp = yTxs.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
+            return "يوم أمس صرفت \(fmt(yExp)) (من أصل \(yTxs.count) عمليات)."
+        }
+
+        if norm.contains("قارن") || norm.contains("الشهر الماضي") || norm.contains("الشهر الفات") {
             let diff = metrics.monthExpenseDelta
             let trend = diff > 0 ? "زيادة بمقدار" : (diff < 0 ? "انخفاض بمقدار" : "مساوٍ لـ")
             let pct = metrics.monthExpenseDeltaPercent.map { String(format: " (%.1f%%)", abs($0)) } ?? ""
@@ -894,299 +828,27 @@ final class LocalFinanceStore {
             return "أكثر تصنيف تنفق عليه هو «\(top.categoryNameAr)» بإجمالي \(fmt(top.totalAmount)) (\(String(format: "%.1f", top.percentage))% من مصروفاتك)."
         }
 
-        if norm.contains("ايراد") || norm.contains("راتب") || norm.contains("دخل") {
-            return "مجموع إيراداتك الكلي هو \(fmt(metrics.allTime.totalIncome))، منها \(fmt(metrics.thisMonth.income)) خلال هذا الشهر."
+        if norm.contains("ايراد") || norm.contains("راتب") || norm.contains("دخل") || norm.contains("استلمت") {
+            return "مجموع إيراداتك الكلي: \(fmt(metrics.allTime.totalIncome))، منها \(fmt(metrics.thisMonth.income)) خلال هذا الشهر."
+        }
+
+        if norm.contains("رصيد") || norm.contains("عندي") || norm.contains("باقي") {
+            return "رصيدك الصافي الحالي هو \(fmt(metrics.allTime.balance)) (إيرادات \(fmt(metrics.allTime.totalIncome)) − مصروفات \(fmt(metrics.allTime.totalExpense)))."
         }
 
         if norm.contains("اسبوع") {
             return "صرفت خلال آخر 7 أيام مبلغ \(fmt(metrics.thisWeek.expense)) (من أصل \(metrics.thisWeek.transactionCount) عمليات)."
         }
 
+        if norm.contains("هذا الشهر") || norm.contains("الشهر") {
+            return "خلال هذا الشهر صرفت \(fmt(metrics.thisMonth.expense)) واستلمت \(fmt(metrics.thisMonth.income)) (\(metrics.thisMonth.transactionCount) عمليات)."
+        }
+
         return "ملخصك المالي الحقيقي:\n• إجمالي الإيرادات: \(fmt(metrics.allTime.totalIncome))\n• إجمالي المصروفات: \(fmt(metrics.allTime.totalExpense))\n• الرصيد الصافي: \(fmt(metrics.allTime.balance))\n• مصروفات هذا الشهر: \(fmt(metrics.thisMonth.expense))"
     }
 
-    // MARK: - Arabic & Iraqi Dialect Extraction Engine
-
-    /// Strips invisible RTL/LTR directional marks (which Apple Speech inserts around digits),
-    /// Arabic diacritics, tatweel, and normalizes Alef/Ta-Marbuta/Ya + Arabic-Indic digits.
     private static func normalizeArabicPhrase(_ text: String) -> String {
-        let stripped = text
-            .replacingOccurrences(of: #"[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF\u0640\u064B-\u065F\u0670]"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: "\u{00A0}", with: " ")
-        let western = ArabicNumberConverter.toWesternDigits(stripped).lowercased()
-        return western
-            .replacingOccurrences(of: "أ", with: "ا")
-            .replacingOccurrences(of: "إ", with: "ا")
-            .replacingOccurrences(of: "آ", with: "ا")
-            .replacingOccurrences(of: "ة", with: "ه")
-            .replacingOccurrences(of: "ى", with: "ي")
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private struct ParsedAmountResult {
-        let amount: Double
-        let currencyOverride: String?
-    }
-
-    private static func parseArabicAmountWithCurrency(_ clause: String) -> ParsedAmountResult? {
-        let norm = normalizeArabicPhrase(clause)
-
-        // 1. Iraqi USD slang ("ورقة" = $100, "ورقتين" = $200, "نص ورقة" = $50, "3 أوراق" = $300)
-        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:اوراق|ورقات|ورقه)"#, in: norm),
-           let count = Double(m.replacingOccurrences(of: ",", with: "")), count > 0 {
-            return ParsedAmountResult(amount: count * 100, currencyOverride: "USD")
-        }
-        if matches(pattern: #"ورقتين"#, in: norm) {
-            return ParsedAmountResult(amount: 200, currencyOverride: "USD")
-        }
-        if matches(pattern: #"نص[ف]?\s*ورقه"#, in: norm) {
-            return ParsedAmountResult(amount: 50, currencyOverride: "USD")
-        }
-        if matches(pattern: #"(?:^|\s|بـ|ب)ورقه(?:\s|$)"#, in: norm) {
-            return ParsedAmountResult(amount: 100, currencyOverride: "USD")
-        }
-
-        // 2. Numeric + million ("1.5 مليون", "2 مليون ونص", "1 مليون وربع")
-        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)\s*و\s*نص[ف]?"#, in: norm),
-           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
-            return ParsedAmountResult(amount: (base + 0.5) * 1_000_000, currencyOverride: nil)
-        }
-        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)\s*و\s*ربع"#, in: norm),
-           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
-            return ParsedAmountResult(amount: (base + 0.25) * 1_000_000, currencyOverride: nil)
-        }
-        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:مليون|ملايين)"#, in: norm),
-           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
-            return ParsedAmountResult(amount: base * 1_000_000, currencyOverride: nil)
-        }
-
-        // 3. Numeric + thousand ("25 الف", "٢٥ ألف", "25 الف ونص", "75 آلاف", "10الاف")
-        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف)\s*و\s*نص[ف]?"#, in: norm),
-           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
-            return ParsedAmountResult(amount: (base + 0.5) * 1_000, currencyOverride: nil)
-        }
-        if let m = firstMatch(pattern: #"(\d+(?:[.,]\d+)?)\s*(?:الف|الاف|الوف|k\b)"#, in: norm),
-           let base = Double(m.replacingOccurrences(of: ",", with: "")), base > 0 {
-            return ParsedAmountResult(amount: base * 1_000, currencyOverride: nil)
-        }
-
-        // 4. Spoken Arabic & Iraqi compound number expressions (ordered longest/most specific first)
-        let wordNumbers: [(String, Double)] = [
-            (#"مليونين\s*و\s*نص[ف]?"#, 2_500_000),
-            (#"مليونين"#, 2_000_000),
-            (#"مليون\s*و\s*نص[ف]?"#, 1_500_000),
-            (#"مليون\s*و\s*ربع"#, 1_250_000),
-            (#"ثلاث\s*ارباع\s*مليون"#, 750_000),
-            (#"نص[ف]?\s*مليون"#, 500_000),
-            (#"ربع\s*مليون"#, 250_000),
-            (#"مليون"#, 1_000_000),
-            (#"تسعم[يئ][هة]?\s*الف"#, 900_000),
-            (#"ثمانم[يئ][هة]?\s*الف"#, 800_000),
-            (#"سبعم[يئ][هة]?\s*الف"#, 700_000),
-            (#"ستم[يئ][هة]?\s*الف"#, 600_000),
-            (#"خمسم[يئ][هة]?\s*الف"#, 500_000),
-            (#"اربعم[يئ][هة]?\s*الف"#, 400_000),
-            (#"ثلاثم[يئ][هة]?\s*الف"#, 300_000),
-            (#"ميتين\s*و\s*خمسين\s*الف"#, 250_000),
-            (#"ميتين\s*الف"#, 200_000),
-            (#"م[يئ][هة]?\s*و\s*خمسين\s*الف"#, 150_000),
-            (#"م[يئ][هة]?\s*الف"#, 100_000),
-            (#"تسعين\s*الف"#, 90_000),
-            (#"ثمانين\s*الف"#, 80_000),
-            (#"خمس[هة]?\s*و\s*سبعين\s*الف"#, 75_000),
-            (#"سبعين\s*الف"#, 70_000),
-            (#"ستين\s*الف"#, 60_000),
-            (#"خمسين\s*الف"#, 50_000),
-            (#"اربعين\s*الف"#, 40_000),
-            (#"خمس[هة]?\s*و\s*ثلاثين\s*الف"#, 35_000),
-            (#"ثلاثين\s*الف"#, 30_000),
-            (#"خمس[هة]?\s*و\s*عشرين\s*الف"#, 25_000),
-            (#"عشرين\s*الف"#, 20_000),
-            (#"(?:خمس[هة]?\s*عشر|خمسطعش)\s*الف"#, 15_000),
-            (#"(?:اثنا\s*عشر|اثنعش)\s*الف"#, 12_000),
-            (#"عشر[هة]?\s*الاف"#, 10_000),
-            (#"تسع[هة]?\s*الاف"#, 9_000),
-            (#"ثمان[ي]?[هة]?\s*الاف"#, 8_000),
-            (#"سبع[هة]?\s*الاف"#, 7_000),
-            (#"ست[هة]?\s*الاف"#, 6_000),
-            (#"خمس[هة]?\s*الاف"#, 5_000),
-            (#"اربع[هة]?\s*الاف"#, 4_000),
-            (#"ثلاث[هة]?\s*الاف"#, 3_000),
-            (#"الفين\s*و\s*نص[ف]?"#, 2_500),
-            (#"الفين"#, 2_000),
-            (#"الف\s*و\s*نص[ف]?"#, 1_500),
-            (#"الف\s*و\s*ربع"#, 1_250),
-            (#"(?:^|\s|بـ|ب)الف(?:\s|$|دينار)"#, 1_000)
-        ]
-
-        for (pat, val) in wordNumbers {
-            if matches(pattern: pat, in: norm) {
-                return ParsedAmountResult(amount: val, currencyOverride: nil)
-            }
-        }
-
-        // 5. Standalone numeric value (e.g. "25000", "75,000", "50 دولار")
-        if let m = firstMatch(pattern: #"(?:^|\s|بـ|ب)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?=\s|$|دينار|دولار|ريال|درهم|يورو)"#, in: norm),
-           let val = Double(m.replacingOccurrences(of: ",", with: "")), val > 0 {
-            return ParsedAmountResult(amount: val, currencyOverride: nil)
-        }
-        return nil
-    }
-
-    /// Removes verbs, numbers, thousand/million multipliers, and currency words
-    /// so the resulting description is clean (e.g. "صرفت 25 الف على البنزين" -> "البنزين").
-    private static func cleanDescription(from rawClause: String, fallbackCategory: String, type: TransactionType) -> String {
-        var text = rawClause
-            .replacingOccurrences(of: #"[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]"#, with: "", options: .regularExpression)
-        text = ArabicNumberConverter.toWesternDigits(text)
-
-        let removalPatterns = [
-            // Leading action verbs
-            #"^(?:اليوم\s+|امس\s+|أمس\s+|البارحة\s+)?(?:صرفت|دفعت|اشتريت|شريت|انطيت|سددت|حولت|استلمت|قبضت|حصلت|اجاني|أجاني|اخذت|أخذت)\s+"#,
-            // Numbers + multipliers + currencies
-            #"(?:بـ|ب)?\s*\d+(?:[.,]\d+)?\s*(?:ألف|الف|آلاف|الاف|ألوف|مليون|ملايين|أوراق|اوراق|ورقة|ورقه)?(?:\s*و\s*(?:نصف|نص|ربع))?\s*(?:دينار\s*عراقي|دينار|د\.ع|دولار|ريال|درهم|يورو|iqd|usd)?"#,
-            // Spoken Iraqi amounts
-            #"(?:بـ|ب)?\s*(?:مليونين|مليون|نصف\s*مليون|نص\s*مليون|ربع\s*مليون|عشرة\s*آلاف|عشرة\s*الاف|خمسة\s*آلاف|خمسة\s*الاف|ثلاثة\s*آلاف|أربعة\s*آلاف|خمسة\s*وعشرين\s*ألف|عشرين\s*ألف|ثلاثين\s*ألف|أربعين\s*ألف|خمسين\s*ألف|ستين\s*ألف|سبعين\s*ألف|ثمانين\s*ألف|تسعين\s*ألف|مئة\s*ألف|مية\s*ألف|ميتين\s*ألف|خمسمية\s*ألف|ألفين|الفين|ألف|الف|آلاف|الاف|ورقتين|ورقة|ورقه)(?:\s*و\s*(?:نصف|نص|ربع))?\s*(?:دينار|دولار)?"#,
-            // Leftover currency words
-            #"(?:^|\s)(?:دينار\s*عراقي|دينار|دولار|ريال|درهم|يورو)(?=\s|$)"#
-        ]
-
-        for pat in removalPatterns {
-            text = text.replacingOccurrences(of: pat, with: " ", options: [.regularExpression, .caseInsensitive])
-        }
-
-        // Clean leftover leading/trailing prepositions & punctuation
-        text = text
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "،,.-:؛")))
-        text = text.replacingOccurrences(of: #"^(?:على|علي|لـ|ل|في|بـ|ب|من|عن|عند)\s+"#, with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: #"\s+(?:على|علي|لـ|في|بـ|من|عن|عند)$"#, with: "", options: .regularExpression)
-        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        // If nothing meaningful remains (e.g. user only said "صرفت 25 الف"), use a clean Arabic label
-        if text.count < 2 {
-            if !fallbackCategory.contains("أخرى") {
-                return fallbackCategory
-            }
-            return type == .income ? "إيراد عام" : "مصروف عام"
-        }
-        return text
-    }
-
-    private static func extractDrafts(
-        from transcript: String,
-        defaultCurrency: String,
-        categories: [Category],
-        memories: [FinancialMemory]
-    ) -> ([VoiceDraftTransaction], Bool, String?) {
-        let cleaned = normalizeArabicPhrase(transcript)
-        let nowIso = DateHelpers.toISOString(Date())
-
-        let splitRegex = try? NSRegularExpression(pattern: #"(?:\s*[،,\n؛;]\s*|\s+و(?=(?:اشتريت|دفعت|صرفت|استلمت|قبضت|شريت|حصلت|اجاني|انطيت|سددت)(?:\s|$)))"#)
-        var clauses: [String] = []
-        if let splitRegex {
-            let ns = transcript as NSString
-            let matches = splitRegex.matches(in: transcript, range: NSRange(location: 0, length: ns.length))
-            var lastEnd = 0
-            for m in matches {
-                let sub = ns.substring(with: NSRange(location: lastEnd, length: m.range.location - lastEnd)).trimmingCharacters(in: .whitespaces)
-                if sub.count > 2 { clauses.append(sub) }
-                lastEnd = m.range.location + m.range.length
-            }
-            let tail = ns.substring(from: lastEnd).trimmingCharacters(in: .whitespaces)
-            if tail.count > 2 { clauses.append(tail) }
-        }
-        if clauses.isEmpty { clauses = [transcript.trimmingCharacters(in: .whitespacesAndNewlines)] }
-
-        var drafts: [VoiceDraftTransaction] = []
-        var missingClauses: [String] = []
-
-        for (index, rawClause) in clauses.enumerated() {
-            let norm = normalizeArabicPhrase(rawClause)
-            var txType: TransactionType = matches(pattern: #"(استلمت|راتب|راتبي|قبضت|حصلت|اجاني|انطوني|دخل|مكافا|ارباح|من العمل|ايراد)"#, in: norm) ? .income : .expense
-            let amountResult = parseArabicAmountWithCurrency(rawClause)
-            let amount = amountResult?.amount
-
-            let currency: String
-            if let override = amountResult?.currencyOverride {
-                currency = override
-            } else if matches(pattern: #"(دولار|usd|\$)"#, in: norm) {
-                currency = "USD"
-            } else if matches(pattern: #"(دينار|الف|الاف|مليون|iqd)"#, in: norm) {
-                currency = "IQD"
-            } else {
-                currency = defaultCurrency
-            }
-
-            var matchedCategory: Category? = nil
-            var matchedMerchant: String? = nil
-            var matchedMemoryId: String? = nil
-
-            for mem in memories {
-                let normKey = normalizeArabicPhrase(mem.keyPhrase)
-                if normKey.count >= 2 && norm.contains(normKey) {
-                    matchedCategory = categories.first(where: { $0.id == mem.valueJson.categoryId || $0.nameAr == mem.valueJson.categoryName })
-                    matchedMerchant = mem.keyPhrase
-                    matchedMemoryId = mem.id
-                    if mem.valueJson.type == "income" { txType = .income }
-                    if mem.valueJson.type == "expense" { txType = .expense }
-                    break
-                }
-            }
-
-            if matchedCategory == nil {
-                let hints: [(String, String)] = [
-                    (#"(غداء|غده|عشاء|عشه|فطور|ريوك|مطعم|اكل|شاورما|كباب|بيتزا|برغر|صمون|فلافل|كص)"#, "المطاعم والطعام"),
-                    (#"(بنزين|وقود|تاكسي|كريم|تكسي|كروه|كروة|سياره|صيانه|مواصلات|بلي|اوبر)"#, "الوقود والمواصلات"),
-                    (#"(ملابس|هدوم|حذاء|تسوق|مول|سوق|عطر|ساعه|مشتريات)"#, "التسوق والملابس"),
-                    (#"(سوبرماركت|بقاله|خضار|فواكه|مسواك|مسواق|مواد غذائيه|ماركت)"#, "السوبرماركت"),
-                    (#"(فاتوره|كهرباء|مولده|سحب|ماء|ايجار|سكن|بيت)"#, "الفواتير والسكن"),
-                    (#"(دواء|صيدليه|دكتور|طبيب|مستشفى|علاج|تحليل|اسنان)"#, "الصحة والعلاج"),
-                    (#"(قهوه|كهوه|كوفي|كافيه|جاي|شاي|ترفيه|سينما|العاب)"#, "الترفيه والقهوة"),
-                    (#"(انترنت|نت|رصيد|كارت|شحن|اتصالات|زين|اسياسيل|كورك|اشتراك)"#, "الاتصالات والإنترنت"),
-                    (#"(كتاب|دوره|كورس|جامعه|مدرسه|تعليم|قرطاسيه)"#, "التعليم والتطوير"),
-                    (#"(راتب|راتبي|معاش)"#, "الراتب"),
-                    (#"(من العمل|مشروع|عمل حر|عميل|شغل|تصميم|برمجه)"#, "العمل الحر والمشاريع"),
-                    (#"(ارباح|ربح|استثمار)"#, "الأرباح والاستثمار"),
-                    (#"(هديه|مكافا|عيديه)"#, "هدايا ومكافآت")
-                ]
-                for (pat, catName) in hints where matches(pattern: pat, in: norm) {
-                    matchedCategory = categories.first(where: { $0.nameAr == catName })
-                    break
-                }
-            }
-
-            if matchedCategory == nil {
-                matchedCategory = categories.first(where: { $0.type == txType && $0.nameAr.contains("أخرى") }) ?? categories.first(where: { $0.type == txType })
-            }
-
-            if amount == nil {
-                missingClauses.append(rawClause)
-            }
-
-            let resolvedCatName = matchedCategory?.nameAr ?? (txType == .income ? "إيرادات أخرى" : "مصروفات أخرى")
-            let description = cleanDescription(from: rawClause, fallbackCategory: resolvedCatName, type: txType)
-
-            drafts.append(VoiceDraftTransaction(
-                tempId: "draft-\(index + 1)",
-                type: txType,
-                amount: amount,
-                currency: currency,
-                categoryId: matchedCategory?.id,
-                categoryName: resolvedCatName,
-                description: description,
-                merchantName: matchedMerchant,
-                transactionDate: nowIso,
-                confidence: amount != nil ? 0.90 : 0.4,
-                matchedMemoryId: matchedMemoryId
-            ))
-        }
-
-        let needsClarification = !missingClauses.isEmpty
-        let question = needsClarification ? "المبلغ غير واضح في: «\(missingClauses.joined(separator: " ، "))». كم كان المبلغ بالضبط؟" : nil
-        _ = cleaned
-        return (drafts, needsClarification, question)
+        IraqiArabicFinancialParser.normalize(text)
     }
 
     private static func breakdown(transactions: [Transaction]) -> [CategoryBreakdownItem] {
@@ -1206,21 +868,6 @@ final class LocalFinanceStore {
                 percentage: total > 0 ? (sum / total) * 100.0 : 0
             )
         }.sorted { $0.totalAmount > $1.totalAmount }
-    }
-
-    private static func matches(pattern: String, in text: String) -> Bool {
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return false }
-        return regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
-    }
-
-    private static func firstMatch(pattern: String, in text: String) -> String? {
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              match.numberOfRanges > 1,
-              let range = Range(match.range(at: 1), in: text) else {
-            return nil
-        }
-        return String(text[range])
     }
 
     private static func defaultCategories(now: String) -> [Category] {

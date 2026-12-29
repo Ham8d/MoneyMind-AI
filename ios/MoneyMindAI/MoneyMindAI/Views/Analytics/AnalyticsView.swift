@@ -186,18 +186,19 @@ struct AnalyticsView: View {
     }
 
     private func categoryDistributionCard(_ data: AnalyticsResponse) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let nonZeroCategories = data.expenseByCategory.filter { $0.totalAmount > 0 }
+        return VStack(alignment: .leading, spacing: 16) {
             Text("توزيع المصروفات حسب التصنيفات")
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(MoneyMindTheme.textPrimary)
 
-            if data.expenseByCategory.isEmpty {
+            if nonZeroCategories.isEmpty {
                 Text("لا توجد مصروفات مسجلة خلال هذه الفترة.")
                     .font(.system(size: 13.5))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
                     .padding(.vertical, 16)
             } else {
-                Chart(data.expenseByCategory) { item in
+                Chart(nonZeroCategories) { item in
                     SectorMark(
                         angle: .value("المبلغ", item.totalAmount),
                         innerRadius: .ratio(0.62),
@@ -211,7 +212,7 @@ struct AnalyticsView: View {
 
                 // Interactive legend chips
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    ForEach(data.expenseByCategory) { item in
+                    ForEach(nonZeroCategories) { item in
                         Button {
                             withAnimation(.spring(response: 0.3)) {
                                 selectedCategoryName = (selectedCategoryName == item.categoryNameAr) ? nil : item.categoryNameAr
@@ -226,7 +227,7 @@ struct AnalyticsView: View {
                                     .foregroundStyle(MoneyMindTheme.textPrimary)
                                     .lineLimit(1)
                                 Spacer()
-                                Text("\(String(format: "%.0f", item.percentage))%")
+                                Text("\(String(format: "%.0f", max(0, item.percentage)))%")
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
                                     .foregroundStyle(MoneyMindTheme.textSecondary)
                             }
@@ -244,17 +245,18 @@ struct AnalyticsView: View {
     }
 
     private func topSpendingCard(_ data: AnalyticsResponse) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let nonZeroTop = data.topSpendingCategories.filter { $0.totalAmount > 0 }
+        return VStack(alignment: .leading, spacing: 14) {
             Text("أكثر التصنيفات إنفاقاً")
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(MoneyMindTheme.textPrimary)
 
-            if data.topSpendingCategories.isEmpty {
+            if nonZeroTop.isEmpty {
                 Text("سجّل مصروفاتك لترى أكثر التصنيفات إنفاقاً.")
                     .font(.system(size: 13.5))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
             } else {
-                ForEach(data.topSpendingCategories) { item in
+                ForEach(nonZeroTop) { item in
                     VStack(spacing: 8) {
                         HStack(spacing: 10) {
                             ZStack {
@@ -281,20 +283,22 @@ struct AnalyticsView: View {
                                 Text(CurrencyFormatter.format(item.totalAmount, currency: data.currency, numberFormat: numberFormat))
                                     .font(.system(size: 14, weight: .bold, design: .rounded))
                                     .foregroundStyle(MoneyMindTheme.textPrimary)
-                                Text("\(String(format: "%.1f", item.percentage))%")
+                                Text("\(String(format: "%.1f", max(0, item.percentage)))%")
                                     .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(MoneyMindTheme.textSecondary)
                             }
                         }
 
                         GeometryReader { geo in
+                            let ratio = CGFloat(min(100, max(0, item.percentage)) / 100.0)
+                            let safeWidth = max(0, geo.size.width * ratio)
                             ZStack(alignment: .leading) {
                                 Capsule()
                                     .fill(MoneyMindTheme.secondarySurface)
                                     .frame(height: 6)
                                 Capsule()
                                     .fill(Color(hex: item.colorHex))
-                                    .frame(width: geo.size.width * CGFloat(min(100, item.percentage) / 100.0), height: 6)
+                                    .frame(width: safeWidth, height: 6)
                             }
                         }
                         .frame(height: 6)

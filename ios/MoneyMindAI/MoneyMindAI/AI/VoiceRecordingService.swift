@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 /// Records high-clarity AAC/M4A voice notes via AVAudioRecorder with live power metering
-/// to drive the fluid iOS 27 Voice Orb animation.
+/// to drive the fluid iOS 27 Voice Orb animation safely without session crashes.
 @MainActor
 @Observable
 final class VoiceRecordingService: NSObject {
@@ -25,33 +25,42 @@ final class VoiceRecordingService: NSObject {
     }
 
     func startRecording() async throws {
+        if isRecording {
+            cancelRecording()
+        }
+
         let granted = await requestMicrophonePermission()
         guard granted else {
             throw NSError(
                 domain: "MoneyMindAudio",
                 code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "يرجى السماح بالوصول إلى الميكروفون من إعدادات الآيفون للتسجيل الصوتي."]
+                userInfo: [NSLocalizedDescriptionKey: "يرجى السماح بالوصول إلى الميكروفون من إعدادات الآيفون ← MoneyMind AI."]
             )
         }
 
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth])
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+        try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
+        try session.setActive(true)
 
         let fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("moneymind_\(UUID().uuidString).m4a")
 
         let settings: [String: Any] = [
             AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 16_000,
+            AVSampleRateKey: 44_100,
             AVNumberOfChannelsKey: 1,
             AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
         ]
 
         let recorder = try AVAudioRecorder(url: fileURL, settings: settings)
         recorder.isMeteringEnabled = true
-        recorder.prepareToRecord()
-        recorder.record()
+        guard recorder.prepareToRecord(), recorder.record() else {
+            throw NSError(
+                domain: "MoneyMindAudio",
+                code: 2,
+                userInfo: [NSLocalizedDescriptionKey: "تعذر بدء التسجيل الصوتي، يرجى المحاولة مرة أخرى."]
+            )
+        }
 
         self.audioRecorder = recorder
         self.lastRecordedFileURL = fileURL
@@ -67,7 +76,11 @@ final class VoiceRecordingService: NSObject {
         meteringTimer?.invalidate()
         meteringTimer = nil
 
-        guard let recorder = audioRecorder else { return nil }
+        guard let recorder = audioRecorder else {
+            isRecording = false
+            normalizedPower = 0
+            return nil
+        }
         let duration = max(elapsedSeconds, recorder.currentTime)
         recorder.stop()
         audioRecorder = nil
@@ -76,7 +89,10 @@ final class VoiceRecordingService: NSObject {
 
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
 
-        guard let fileURL = lastRecordedFileURL else { return nil }
+        guard let fileURL = lastRecordedFileURL,
+              FileManager.default.fileExists(atPath: fileURL.path) else {
+            return nil
+        }
         return (fileURL, duration)
     }
 
@@ -90,11 +106,11 @@ final class VoiceRecordingService: NSObject {
 
     private func startMeteringTimer() {
         meteringTimer?.invalidate()
-        meteringTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, let recorder = self.audioRecorder, recorder.isRecording else { return }
                 recorder.updateMeters()
-                let db = recorder.averagePower(forChannel: 0) // -160...0
+                let db = recorder.averagePower(forChannel: 0)
                 let clamped = max(-55.0, min(0.0, db))
                 self.normalizedPower = (clamped + 55.0) / 55.0
                 if let start = self.startTime {
@@ -102,5 +118,7 @@ final class VoiceRecordingService: NSObject {
                 }
             }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        meteringTimer = timer
     }
 }

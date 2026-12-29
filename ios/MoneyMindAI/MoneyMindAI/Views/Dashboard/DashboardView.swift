@@ -5,6 +5,8 @@ struct DashboardView: View {
     @Environment(AppState.self) private var appState
     @State private var viewModel = DashboardViewModel()
     @State private var selectedTransaction: Transaction?
+    @State private var showingManualAdd = false
+    @State private var showingSettings = false
 
     private var numberFormat: NumberDisplayFormat {
         appState.settings.displayNumberFormat
@@ -13,8 +15,8 @@ struct DashboardView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 20) {
-                    // Header greeting + Quick Voice Action
+                VStack(spacing: 18) {
+                    // Header greeting + Settings gear
                     headerSection
 
                     if viewModel.isLoading && viewModel.dashboard == nil {
@@ -29,8 +31,8 @@ struct DashboardView: View {
                             numberFormat: numberFormat
                         )
 
-                        // Prominent Voice Registration CTA
-                        voiceActionBanner
+                        // Quick Actions: Voice Recording + Manual Add side-by-side
+                        quickActionsSection
 
                         // Monthly Summary Strip
                         monthlySummaryCard(dash)
@@ -42,7 +44,7 @@ struct DashboardView: View {
                         recentTransactionsCard(dash)
                     } else if let error = viewModel.errorMessage {
                         EmptyStateView(
-                            icon: "wifi.exclamationmark",
+                            icon: "exclamationmark.triangle",
                             title: "تعذر تحديث البيانات",
                             subtitle: error,
                             actionTitle: "إعادة المحاولة"
@@ -66,6 +68,12 @@ struct DashboardView: View {
             .sheet(item: $selectedTransaction) { tx in
                 TransactionDetailView(transaction: tx)
             }
+            .sheet(isPresented: $showingManualAdd) {
+                TransactionEditorSheet(mode: .create)
+            }
+            .sheet(isPresented: $showingSettings) {
+                SettingsView()
+            }
         }
     }
 
@@ -84,60 +92,92 @@ struct DashboardView: View {
             Spacer()
 
             Button {
-                appState.selectedTab = .assistant
+                showingSettings = true
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("اسأل AI")
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                    Text("الإعدادات")
                         .font(.system(size: 13, weight: .semibold))
                 }
-                .foregroundStyle(MoneyMindTheme.accent)
-                .padding(.horizontal, 14)
+                .foregroundStyle(MoneyMindTheme.textPrimary)
+                .padding(.horizontal, 13)
                 .padding(.vertical, 9)
-                .background(MoneyMindTheme.accentSoft)
+                .background(MoneyMindTheme.surface)
                 .clipShape(Capsule())
+                .overlay(Capsule().stroke(MoneyMindTheme.hairline, lineWidth: 1))
+                .shadow(color: MoneyMindTheme.softShadow, radius: 6, y: 2)
             }
+            .buttonStyle(.plain)
         }
     }
 
-    private var voiceActionBanner: some View {
-        Button {
-            appState.selectedTab = .voice
-        } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(0.22))
-                        .frame(width: 48, height: 48)
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white)
+    private var quickActionsSection: some View {
+        HStack(spacing: 12) {
+            // Voice Recording CTA
+            Button {
+                appState.selectedTab = .voice
+            } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(Color.white.opacity(0.22))
+                            .frame(width: 40, height: 40)
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("سجّل بالصوت")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                        Text("باللهجة العراقية")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.white.opacity(0.86))
+                    }
+                    Spacer(minLength: 0)
                 }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("سجّل عملية بالصوت الآن")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-
-                    Text("تحدث بالعراقية أو الفصحى: «دفعت 25 ألف للبنزين»")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(.white.opacity(0.88))
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.9))
+                .padding(14)
+                .background(MoneyMindTheme.aiGradient)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .shadow(color: MoneyMindTheme.accent.opacity(0.22), radius: 12, y: 6)
             }
-            .padding(16)
-            .background(MoneyMindTheme.aiGradient)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .shadow(color: MoneyMindTheme.accent.opacity(0.24), radius: 16, y: 8)
+            .buttonStyle(.plain)
+
+            // Prominent Manual Entry CTA
+            Button {
+                showingManualAdd = true
+            } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(MoneyMindTheme.accentSoft)
+                            .frame(width: 40, height: 40)
+                        Image(systemName: "plus")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(MoneyMindTheme.accent)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("إضافة يدوية")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Text("مصروف أو إيراد")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(MoneyMindTheme.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .background(MoneyMindTheme.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(MoneyMindTheme.hairline, lineWidth: 1)
+                )
+                .shadow(color: MoneyMindTheme.softShadow, radius: 10, y: 4)
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 
     private func monthlySummaryCard(_ dash: DashboardResponse) -> some View {
@@ -205,7 +245,7 @@ struct DashboardView: View {
                     ForEach(dash.activityChart) { point in
                         BarMark(
                             x: .value("اليوم", DateHelpers.shortDayLabel(from: point.date)),
-                            y: .value("الإيرادات", point.income)
+                            y: .value("الإيرادات", max(0, point.income))
                         )
                         .foregroundStyle(MoneyMindTheme.income.gradient)
                         .cornerRadius(4)
@@ -213,7 +253,7 @@ struct DashboardView: View {
 
                         BarMark(
                             x: .value("اليوم", DateHelpers.shortDayLabel(from: point.date)),
-                            y: .value("المصروفات", point.expense)
+                            y: .value("المصروفات", max(0, point.expense))
                         )
                         .foregroundStyle(MoneyMindTheme.expense.gradient)
                         .cornerRadius(4)
@@ -246,11 +286,11 @@ struct DashboardView: View {
                 }
                 .frame(height: 185)
             } else {
-                Text("ابدأ بتسجيل أول عملية صوتية لعرض الرسم البياني التفاعلي لنشاطك المالي.")
+                Text("سجّل أول عملية صوتياً أو يدوياً لعرض الرسم البياني التفاعلي لنشاطك المالي.")
                     .font(.system(size: 13.5))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 28)
+                    .padding(.vertical, 24)
             }
         }
         .appleCard()
@@ -276,10 +316,10 @@ struct DashboardView: View {
                 EmptyStateView(
                     icon: "tray",
                     title: "لا توجد عمليات بعد",
-                    subtitle: "سجّل أول مصروف أو إيراد بالصوت خلال ثوانٍ",
-                    actionTitle: "تسجيل صوتي"
+                    subtitle: "سجّل أول مصروف أو إيراد بالصوت أو الإضافة اليدوية",
+                    actionTitle: "إضافة عملية يدوية"
                 ) {
-                    appState.selectedTab = .voice
+                    showingManualAdd = true
                 }
             } else {
                 VStack(spacing: 4) {

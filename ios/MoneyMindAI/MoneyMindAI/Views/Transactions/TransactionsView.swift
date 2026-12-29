@@ -29,10 +29,10 @@ struct TransactionsView: View {
                         EmptyStateView(
                             icon: "doc.text.magnifyingglass",
                             title: "لا توجد عمليات مطابقة",
-                            subtitle: "سجّل عملية صوتياً أو يدوياً، أو جرّب تغيير الفلاتر",
-                            actionTitle: "تسجيل بالصوت"
+                            subtitle: "أضف عملية يدوياً أو بالصوت، أو جرّب تغيير الفلاتر",
+                            actionTitle: "إضافة عملية يدوية"
                         ) {
-                            appState.selectedTab = .voice
+                            showingAddSheet = true
                         }
                         .padding(.top, 40)
                     }
@@ -84,13 +84,17 @@ struct TransactionsView: View {
                 Task { await viewModel.load() }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingAddSheet = true
                     } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(MoneyMindTheme.accent)
+                        HStack(spacing: 4) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.system(size: 18))
+                            Text("إضافة")
+                                .font(.system(size: 14, weight: .bold))
+                        }
+                        .foregroundStyle(MoneyMindTheme.accent)
                     }
                 }
             }

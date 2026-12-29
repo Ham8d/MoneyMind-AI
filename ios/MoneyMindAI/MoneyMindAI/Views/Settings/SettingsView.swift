@@ -304,7 +304,9 @@ struct SettingsView: View {
                 Text("العملة الأساسية")
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
-                Spacer()
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 8)
                 Picker("العملة", selection: Binding(
                     get: { appState.settings.defaultCurrency },
                     set: { newCurrency in
@@ -316,26 +318,7 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.menu)
-            }
-
-            Divider().overlay(MoneyMindTheme.hairline)
-
-            HStack(spacing: 12) {
-                settingsIcon("waveform.and.mic", tint: MoneyMindTheme.accent)
-                Text("اللغة واللهجة")
-                    .font(.system(size: 14.5, weight: .semibold))
-                    .foregroundStyle(MoneyMindTheme.textPrimary)
-                Spacer()
-                Picker("اللهجة", selection: Binding(
-                    get: { appState.settings.dialect },
-                    set: { newDialect in
-                        Task { await viewModel.updateDialect(newDialect, appState: appState) }
-                    }
-                )) {
-                    Text("عراقية + فصحى").tag("ar-IQ")
-                    Text("العربية الفصحى").tag("ar-MSA")
-                }
-                .pickerStyle(.menu)
+                .lineLimit(1)
             }
 
             Divider().overlay(MoneyMindTheme.hairline)
@@ -345,7 +328,9 @@ struct SettingsView: View {
                 Text("تنسيق الأرقام")
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
-                Spacer()
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 8)
                 Picker("الأرقام", selection: Binding(
                     get: { appState.settings.displayNumberFormat },
                     set: { newFormat in
@@ -353,10 +338,11 @@ struct SettingsView: View {
                     }
                 )) {
                     ForEach(NumberDisplayFormat.allCases) { fmt in
-                        Text(fmt.titleAr).tag(fmt)
+                        Text(fmt.shortTitleAr).tag(fmt)
                     }
                 }
                 .pickerStyle(.menu)
+                .lineLimit(1)
             }
 
             Divider().overlay(MoneyMindTheme.hairline)
@@ -452,8 +438,8 @@ struct SettingsView: View {
         settingsSection(title: "إدارة البيانات والتقارير", icon: "externaldrive.fill") {
             ShareLink(
                 item: csvExportText,
-                subject: Text("تقرير MoneyMind AI المالي"),
-                message: Text("تقرير العمليات المالية من تطبيق MoneyMind AI")
+                subject: Text("تقرير Masroofi المالي"),
+                message: Text("تقرير العمليات المالية من تطبيق Masroofi")
             ) {
                 HStack(spacing: 12) {
                     settingsIcon("square.and.arrow.up.fill", tint: MoneyMindTheme.accent)
@@ -505,28 +491,12 @@ struct SettingsView: View {
     private var aboutAndDeveloperSection: some View {
         settingsSection(title: "حول التطبيق والمطور", icon: "info.circle.fill") {
             HStack(spacing: 12) {
-                settingsIcon("sparkles.rectangle.stack.fill", tint: MoneyMindTheme.accent)
-                Text("لغة التصميم")
-                    .font(.system(size: 14.5, weight: .semibold))
-                    .foregroundStyle(MoneyMindTheme.textPrimary)
-                Spacer()
-                Text("iOS 27 Liquid Glass")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(MoneyMindTheme.accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .liquidGlassPill()
-            }
-
-            Divider().overlay(MoneyMindTheme.hairline)
-
-            HStack(spacing: 12) {
                 settingsIcon("app.badge.checkmark.fill", tint: MoneyMindTheme.textSecondary)
                 Text("إصدار التطبيق")
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
                 Spacer()
-                Text("2.3.0")
+                Text("2.3.1")
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
             }
@@ -586,7 +556,7 @@ struct SettingsView: View {
     private var developerFooter: some View {
         VStack(spacing: 8) {
             BrandLogoView(size: 38)
-            Text("MoneyMind AI")
+            Text("Masroofi")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(MoneyMindTheme.textSecondary)
             Text("Developed by Mohammed Bassem")
@@ -651,11 +621,11 @@ struct SettingsView: View {
                     BrandLogoView(size: 62, showGlow: true)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(appState.currentUser?.fullName ?? "مستخدم MoneyMind")
+                        Text(appState.currentUser?.fullName ?? "مستخدم Masroofi")
                             .font(.system(size: 19, weight: .bold))
                             .foregroundStyle(MoneyMindTheme.textPrimary)
 
-                        Text("MoneyMind AI • حفظ محلي آمن")
+                        Text("Masroofi • حفظ محلي آمن")
                             .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(MoneyMindTheme.textSecondary)
                     }

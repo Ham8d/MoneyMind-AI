@@ -43,6 +43,10 @@ final class AppState {
         if auth.settings.faceIdEnabled && BiometricAuthManager.shared.isBiometricAvailable {
             self.isBiometricLocked = true
         }
+        let initialMode = self.appearanceMode
+        DispatchQueue.main.async {
+            initialMode.applyToActiveWindows(animated: false)
+        }
     }
 
     func togglePrivacyMode() {
@@ -60,6 +64,7 @@ final class AppState {
         AppPreferences.triggerImpact(.light)
         appearanceMode = mode
         AppPreferences.appearanceMode = mode
+        mode.applyToActiveWindows(animated: true)
     }
 
     func bootstrap() async {

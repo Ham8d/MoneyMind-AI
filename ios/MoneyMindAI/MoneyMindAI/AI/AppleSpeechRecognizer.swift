@@ -40,7 +40,7 @@ final class AppleSpeechRecognizer {
             throw NSError(
                 domain: "MoneyMindSpeech",
                 code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "يرجى تفعيل صلاحية «التعرف على الكلام» من إعدادات الآيفون ← MoneyMind AI."]
+                userInfo: [NSLocalizedDescriptionKey: "يرجى تفعيل صلاحية «التعرف على الكلام» من إعدادات الآيفون ← Masroofi."]
             )
         }
 

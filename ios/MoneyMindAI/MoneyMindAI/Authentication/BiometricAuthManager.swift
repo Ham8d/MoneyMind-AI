@@ -46,7 +46,7 @@ final class BiometricAuthManager {
         availableBiometric != .none
     }
 
-    func authenticate(reason: String = "افتح تطبيق MoneyMind AI لحماية بياناتك المالية") async -> Result<Bool, Error> {
+    func authenticate(reason: String = "افتح تطبيق Masroofi لحماية بياناتك المالية") async -> Result<Bool, Error> {
         let context = LAContext()
         context.localizedCancelTitle = "إلغاء"
         var error: NSError?

@@ -93,7 +93,7 @@ struct DeveloperView: View {
                                 .font(.system(size: 14.5, weight: .medium))
                                 .foregroundStyle(MoneyMindTheme.textSecondary)
 
-                            Text("مطوّر تطبيق MoneyMind AI")
+                            Text("مطوّر تطبيق Masroofi")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(MoneyMindTheme.accent)
                                 .padding(.horizontal, 13)

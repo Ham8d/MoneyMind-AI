@@ -11,7 +11,7 @@ struct FinancialMemoryView: View {
     var body: some View {
         List {
             Section {
-                Text("يتعلم MoneyMind AI تفضيلاتك وأسماء المتاجر والأماكن الخاصة بك بشكل معزول تماماً عن باقي المستخدمين.")
+                Text("يتعلم Masroofi تفضيلاتك وأسماء المتاجر والأماكن الخاصة بك بشكل معزول تماماً عن باقي المستخدمين.")
                     .font(.system(size: 13.5))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
             }

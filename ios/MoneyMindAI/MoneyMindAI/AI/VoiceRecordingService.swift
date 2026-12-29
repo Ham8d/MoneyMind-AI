@@ -34,7 +34,7 @@ final class VoiceRecordingService: NSObject {
             throw NSError(
                 domain: "MoneyMindAudio",
                 code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "يرجى السماح بالوصول إلى الميكروفون من إعدادات الآيفون ← MoneyMind AI."]
+                userInfo: [NSLocalizedDescriptionKey: "يرجى السماح بالوصول إلى الميكروفون من إعدادات الآيفون ← Masroofi."]
             )
         }
 

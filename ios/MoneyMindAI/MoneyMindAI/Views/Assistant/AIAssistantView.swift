@@ -166,7 +166,7 @@ struct AIAssistantView: View {
             BrandLogoView(size: 72, showGlow: true)
 
             VStack(spacing: 6) {
-                Text("مساعد MoneyMind الذكي")
+                Text("مساعد Masroofi الذكي")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
 
@@ -202,7 +202,7 @@ struct AIAssistantView: View {
                 if !message.isUser {
                     HStack(spacing: 6) {
                         BrandLogoView(size: 20)
-                        Text("MoneyMind AI • محسوب من بياناتك الحقيقية")
+                        Text("Masroofi • محسوب من بياناتك الحقيقية")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(MoneyMindTheme.textSecondary)
                     }

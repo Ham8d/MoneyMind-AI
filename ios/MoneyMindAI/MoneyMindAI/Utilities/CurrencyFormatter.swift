@@ -12,6 +12,13 @@ enum NumberDisplayFormat: String, Codable, CaseIterable, Identifiable {
         case .arabic: return "أرقام عربية (١٢٣)"
         }
     }
+
+    var shortTitleAr: String {
+        switch self {
+        case .western: return "إنجليزية (123)"
+        case .arabic: return "عربية (١٢٣)"
+        }
+    }
 }
 
 enum SupportedCurrency: String, CaseIterable, Identifiable {

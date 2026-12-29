@@ -100,7 +100,7 @@ struct DashboardView: View {
                     .foregroundStyle(MoneyMindTheme.textPrimary)
                     .lineLimit(1)
 
-                Text("MoneyMind AI")
+                Text("Masroofi")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(MoneyMindTheme.accent)
             }

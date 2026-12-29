@@ -30,6 +30,6 @@ struct BrandLogoView: View {
                 )
                 .shadow(color: MoneyMindTheme.accentDeep.opacity(0.14), radius: size >= 56 ? 14 : 6, x: 0, y: size >= 56 ? 6 : 3)
         }
-        .accessibilityLabel("شعار MoneyMind AI")
+        .accessibilityLabel("شعار Masroofi")
     }
 }

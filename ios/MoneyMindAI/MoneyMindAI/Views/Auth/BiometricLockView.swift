@@ -18,7 +18,7 @@ struct BiometricLockView: View {
                 BrandLogoView(size: 92, showGlow: true)
 
                 VStack(spacing: 8) {
-                    Text("MoneyMind AI مقفل")
+                    Text("Masroofi مقفل")
                         .font(.system(size: 24, weight: .bold))
                         .foregroundStyle(MoneyMindTheme.textPrimary)
 

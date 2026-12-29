@@ -13,7 +13,7 @@ struct AuthView: View {
                     BrandLogoView(size: 84, showGlow: true)
 
                     VStack(spacing: 6) {
-                        Text("MoneyMind AI")
+                        Text("Masroofi")
                             .font(.system(size: 28, weight: .bold, design: .rounded))
                             .foregroundStyle(MoneyMindTheme.textPrimary)
 

@@ -39,9 +39,40 @@ enum AppAppearanceMode: String, CaseIterable, Identifiable {
         case .system: return nil
         }
     }
+
+    var uiInterfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .light: return .light
+        case .dark: return .dark
+        case .system: return .unspecified
+        }
+    }
+
+    /// Applies the selected appearance immediately to every active UIWindow (including presented sheets,
+    /// navigation bars, alerts, and keyboards) without requiring the user to close or restart the app.
+    @MainActor
+    func applyToActiveWindows(animated: Bool = true) {
+        let style = uiInterfaceStyle
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                if animated {
+                    UIView.transition(
+                        with: window,
+                        duration: 0.22,
+                        options: [.transitionCrossDissolve, .allowAnimatedContent, .allowUserInteraction]
+                    ) {
+                        window.overrideUserInterfaceStyle = style
+                    }
+                } else {
+                    window.overrideUserInterfaceStyle = style
+                }
+            }
+        }
+    }
 }
 
-/// MoneyMind AI — Adaptive Light & Dark iOS 27 Liquid Glass Design System
+/// Masroofi — Adaptive Light & Dark iOS 27 Liquid Glass Design System
 enum MoneyMindTheme {
     private static func dynamicColor(light: UIColor, dark: UIColor) -> Color {
         Color(UIColor { traits in

@@ -23,6 +23,12 @@ final class AuthService {
     }
 
     func register(fullName: String, email: String, password: String, currency: String = "IQD") async throws -> AuthResponse {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run {
+                try LocalFinanceStore.shared.register(fullName: fullName, email: email, password: password, currency: currency)
+            }
+        }
+
         let response: AuthResponse = try await APIClient.shared.request(
             path: APIEndpoints.register,
             method: "POST",
@@ -43,6 +49,12 @@ final class AuthService {
     }
 
     func login(email: String, password: String) async throws -> AuthResponse {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run {
+                try LocalFinanceStore.shared.login(email: email, password: password)
+            }
+        }
+
         let response: AuthResponse = try await APIClient.shared.request(
             path: APIEndpoints.login,
             method: "POST",
@@ -57,11 +69,18 @@ final class AuthService {
     }
 
     func fetchProfile() async throws -> UserProfile {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run { try LocalFinanceStore.shared.fetchProfile() }
+        }
         let response: UserProfileResponse = try await APIClient.shared.request(path: APIEndpoints.me)
         return response.user
     }
 
     func logout() async {
+        if APIConfig.isLocalMode {
+            await MainActor.run { LocalFinanceStore.shared.logout() }
+            return
+        }
         let refreshToken = KeychainManager.shared.getRefreshToken()
         let _: SuccessResponse? = try? await APIClient.shared.request(
             path: APIEndpoints.logout,
@@ -72,6 +91,10 @@ final class AuthService {
     }
 
     func clearAllFinancialData() async throws {
+        if APIConfig.isLocalMode {
+            try await MainActor.run { try LocalFinanceStore.shared.clearAllFinancialData() }
+            return
+        }
         let _: SuccessResponse = try await APIClient.shared.request(
             path: APIEndpoints.clearData,
             method: "DELETE"
@@ -79,6 +102,10 @@ final class AuthService {
     }
 
     func deleteAccount() async throws {
+        if APIConfig.isLocalMode {
+            try await MainActor.run { try LocalFinanceStore.shared.deleteAccount() }
+            return
+        }
         let _: SuccessResponse = try await APIClient.shared.request(
             path: APIEndpoints.deleteAccount,
             method: "DELETE"

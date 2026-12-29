@@ -13,6 +13,18 @@ final class TransactionService {
         limit: Int = 100,
         offset: Int = 0
     ) async throws -> TransactionsListResponse {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run {
+                try LocalFinanceStore.shared.fetchTransactions(
+                    search: search,
+                    type: type,
+                    categoryId: categoryId,
+                    fromDate: fromDate,
+                    toDate: toDate
+                )
+            }
+        }
+
         var items: [URLQueryItem] = [
             URLQueryItem(name: "limit", value: "\(limit)"),
             URLQueryItem(name: "offset", value: "\(offset)")
@@ -40,6 +52,9 @@ final class TransactionService {
     }
 
     func createTransaction(_ payload: CreateTransactionPayload) async throws -> Transaction {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run { try LocalFinanceStore.shared.createTransaction(payload) }
+        }
         let response: TransactionSingleResponse = try await APIClient.shared.request(
             path: APIEndpoints.transactions,
             method: "POST",
@@ -49,6 +64,9 @@ final class TransactionService {
     }
 
     func updateTransaction(id: String, payload: UpdateTransactionPayload) async throws -> Transaction {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run { try LocalFinanceStore.shared.updateTransaction(id: id, payload: payload) }
+        }
         let response: TransactionSingleResponse = try await APIClient.shared.request(
             path: APIEndpoints.transaction(id),
             method: "PATCH",
@@ -58,6 +76,10 @@ final class TransactionService {
     }
 
     func deleteTransaction(id: String) async throws {
+        if APIConfig.isLocalMode {
+            try await MainActor.run { try LocalFinanceStore.shared.deleteTransaction(id: id) }
+            return
+        }
         let _: SuccessResponse = try await APIClient.shared.request(
             path: APIEndpoints.transaction(id),
             method: "DELETE"

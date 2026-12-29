@@ -132,24 +132,49 @@ struct AuthView: View {
                 }
                 .appleCard()
 
-                // Optional Backend Server URL configuration (for Xcode Simulator / custom hosting)
-                DisclosureGroup("إعدادات خادم الـ API", isExpanded: $viewModel.showServerConfig) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("رابط الخادم (HTTPS للإنتاج أو localhost للتطوير)")
+                // Connection Mode (Local instant mode on iPhone vs Remote Backend API)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        Image(systemName: viewModel.connectionMode == .local ? "iphone" : "server.rack")
+                            .foregroundStyle(MoneyMindTheme.accent)
+                        Text("وضع التشغيل")
+                            .font(.system(size: 13.5, weight: .bold))
+                            .foregroundStyle(MoneyMindTheme.textPrimary)
+                        Spacer()
+                        Text(viewModel.connectionMode == .local ? "جاهز فوراً" : "سحابي")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(viewModel.connectionMode == .local ? MoneyMindTheme.income : MoneyMindTheme.accent)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(viewModel.connectionMode == .local ? MoneyMindTheme.incomeSoft : MoneyMindTheme.accentSoft)
+                            .clipShape(Capsule())
+                    }
+
+                    Picker("وضع التشغيل", selection: $viewModel.connectionMode) {
+                        Text("محلي على الجهاز").tag(AppConnectionMode.local)
+                        Text("خادم Backend API").tag(AppConnectionMode.remoteServer)
+                    }
+                    .pickerStyle(.segmented)
+
+                    if viewModel.connectionMode == .local {
+                        Text("يعمل فوراً على آيفونك بدون سيرفر خارجي مع حفظ مشفر على الجهاز وتحويل الصوت بالعراقية عبر Apple Speech.")
                             .font(.system(size: 12))
                             .foregroundStyle(MoneyMindTheme.textSecondary)
-                        TextField("https://api.yourdomain.com", text: $viewModel.serverURL)
-                            .keyboardType(.URL)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .padding(12)
-                            .background(MoneyMindTheme.secondarySurface)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("رابط خادم Backend API (HTTPS)")
+                                .font(.system(size: 12))
+                                .foregroundStyle(MoneyMindTheme.textSecondary)
+                            TextField("https://moneymind-ai-backend.onrender.com", text: $viewModel.serverURL)
+                                .keyboardType(.URL)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .padding(12)
+                                .background(MoneyMindTheme.secondarySurface)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
                     }
-                    .padding(.top, 8)
                 }
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(MoneyMindTheme.textSecondary)
                 .appleCard(cornerRadius: 18, padding: 14)
 
                 Text("Developed by Mohammed Bassem")

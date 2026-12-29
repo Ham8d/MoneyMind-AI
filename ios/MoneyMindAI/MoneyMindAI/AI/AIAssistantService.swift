@@ -9,6 +9,9 @@ final class AIAssistantService {
     }
 
     func fetchMessages(limit: Int = 50) async throws -> [AssistantMessage] {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run { try LocalFinanceStore.shared.fetchMessages() }
+        }
         let response: AssistantHistoryResponse = try await APIClient.shared.request(
             path: APIEndpoints.assistantMessages,
             queryItems: [URLQueryItem(name: "limit", value: "\(limit)")]
@@ -17,7 +20,10 @@ final class AIAssistantService {
     }
 
     func sendMessage(_ text: String) async throws -> SendAssistantMessageResponse {
-        try await APIClient.shared.request(
+        if APIConfig.isLocalMode {
+            return try await MainActor.run { try LocalFinanceStore.shared.sendAssistantMessage(text) }
+        }
+        return try await APIClient.shared.request(
             path: APIEndpoints.assistantMessages,
             method: "POST",
             body: MessagePayload(message: text)
@@ -25,6 +31,10 @@ final class AIAssistantService {
     }
 
     func clearHistory() async throws {
+        if APIConfig.isLocalMode {
+            try await MainActor.run { try LocalFinanceStore.shared.clearMessages() }
+            return
+        }
         let _: SuccessResponse = try await APIClient.shared.request(
             path: APIEndpoints.assistantMessages,
             method: "DELETE"

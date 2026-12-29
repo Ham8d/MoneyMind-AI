@@ -4,11 +4,12 @@ import Observation
 @MainActor
 @Observable
 final class AuthViewModel {
-    var isRegisterMode = false
+    var isRegisterMode = true
     var fullName = ""
     var email = ""
     var password = ""
     var selectedCurrency = "IQD"
+    var connectionMode: AppConnectionMode = APIConfig.connectionMode
     var serverURL = APIConfig.baseURLString
     var showServerConfig = false
     var isLoading = false
@@ -28,8 +29,8 @@ final class AuthViewModel {
                 errorMessage = "يرجى إدخال الاسم الكامل"
                 return
             }
-            guard password.count >= 8 else {
-                errorMessage = "كلمة المرور يجب أن تكون 8 أحرف على الأقل"
+            guard password.count >= 6 else {
+                errorMessage = "كلمة المرور يجب أن تكون 6 أحرف على الأقل"
                 return
             }
         } else {
@@ -39,8 +40,14 @@ final class AuthViewModel {
             }
         }
 
-        if !serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            APIConfig.baseURLString = serverURL
+        APIConfig.connectionMode = connectionMode
+        if connectionMode == .remoteServer {
+            let trimmedURL = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedURL.isEmpty else {
+                errorMessage = "يرجى إدخال رابط خادم Backend API"
+                return
+            }
+            APIConfig.baseURLString = trimmedURL
         }
 
         isLoading = true

@@ -13,6 +13,9 @@ final class SettingsService {
     }
 
     func fetchSettings() async throws -> UserSettings {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run { try LocalFinanceStore.shared.fetchSettings() }
+        }
         let response: SettingsResponse = try await APIClient.shared.request(path: APIEndpoints.settings)
         return response.settings
     }
@@ -24,6 +27,17 @@ final class SettingsService {
         numberFormat: String? = nil,
         faceIdEnabled: Bool? = nil
     ) async throws -> UserSettings {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run {
+                try LocalFinanceStore.shared.updateSettings(
+                    defaultCurrency: defaultCurrency,
+                    language: language,
+                    dialect: dialect,
+                    numberFormat: numberFormat,
+                    faceIdEnabled: faceIdEnabled
+                )
+            }
+        }
         let response: SettingsResponse = try await APIClient.shared.request(
             path: APIEndpoints.settings,
             method: "PATCH",

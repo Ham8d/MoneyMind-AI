@@ -14,6 +14,14 @@ final class VoiceProcessingService {
 
     func uploadAndProcessAudio(fileURL: URL, durationSeconds: Double) async throws -> VoiceSession {
         defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        if APIConfig.isLocalMode {
+            let transcript = try await AppleSpeechRecognizer.shared.transcribeAudioFile(at: fileURL)
+            return try await MainActor.run {
+                try LocalFinanceStore.shared.parseTranscript(transcript, durationSeconds: durationSeconds)
+            }
+        }
+
         let response: VoiceSessionResponse = try await APIClient.shared.uploadAudio(
             path: APIEndpoints.voiceTranscribe,
             audioFileURL: fileURL,
@@ -23,6 +31,11 @@ final class VoiceProcessingService {
     }
 
     func parseTranscriptText(_ transcript: String) async throws -> VoiceSession {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run {
+                try LocalFinanceStore.shared.parseTranscript(transcript)
+            }
+        }
         let response: VoiceSessionResponse = try await APIClient.shared.request(
             path: APIEndpoints.voiceParseText,
             method: "POST",
@@ -32,6 +45,11 @@ final class VoiceProcessingService {
     }
 
     func clarifySession(sessionId: String, clarification: String) async throws -> VoiceSession {
+        if APIConfig.isLocalMode {
+            return try await MainActor.run {
+                try LocalFinanceStore.shared.clarifySession(sessionId: sessionId, clarification: clarification)
+            }
+        }
         let response: VoiceSessionResponse = try await APIClient.shared.request(
             path: APIEndpoints.voiceClarify(sessionId),
             method: "POST",
@@ -41,7 +59,12 @@ final class VoiceProcessingService {
     }
 
     func confirmSession(sessionId: String, items: [ApprovedDraftItemPayload]) async throws -> ConfirmVoiceSessionResponse {
-        try await APIClient.shared.request(
+        if APIConfig.isLocalMode {
+            return try await MainActor.run {
+                try LocalFinanceStore.shared.confirmVoiceSession(sessionId: sessionId, items: items)
+            }
+        }
+        return try await APIClient.shared.request(
             path: APIEndpoints.voiceConfirm(sessionId),
             method: "POST",
             body: ConfirmVoiceSessionPayload(items: items)
@@ -49,6 +72,10 @@ final class VoiceProcessingService {
     }
 
     func cancelSession(sessionId: String) async {
+        if APIConfig.isLocalMode {
+            await MainActor.run { LocalFinanceStore.shared.cancelVoiceSession(sessionId: sessionId) }
+            return
+        }
         let _: SuccessResponse? = try? await APIClient.shared.request(
             path: APIEndpoints.voiceSession(sessionId),
             method: "DELETE"

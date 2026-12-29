@@ -41,6 +41,8 @@
 	<string>يستخدم MoneyMind AI ميزة Face ID لحماية بياناتك ومعاملاتك المالية الشخصية.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يحتاج MoneyMind AI إلى الميكروفون لتسجيل مصروفاتك وإيراداتك بالصوت باللغة العربية واللهجة العراقية.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>يستخدم MoneyMind AI ميزة التعرف على الكلام لتحويل صوتك باللغة العربية واللهجة العراقية إلى نص لتسجيل عملياتك المالية.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

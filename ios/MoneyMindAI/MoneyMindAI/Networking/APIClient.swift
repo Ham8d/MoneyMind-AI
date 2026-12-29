@@ -17,9 +17,9 @@ actor APIClient {
 
     init() {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 45
-        config.timeoutIntervalForResource = 120
-        config.waitsForConnectivity = true
+        config.timeoutIntervalForRequest = 12
+        config.timeoutIntervalForResource = 25
+        config.waitsForConnectivity = false
         self.session = URLSession(configuration: config)
         self.encoder = JSONEncoder()
         self.decoder = JSONDecoder()

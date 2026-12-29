@@ -32,6 +32,19 @@ final class AppState {
         isCheckingSession = true
         defer { isCheckingSession = false }
 
+        if APIConfig.isLocalMode {
+            let auth = LocalFinanceStore.shared.ensureDefaultLocalAccount()
+            self.currentUser = auth.user
+            self.settings = auth.settings
+            self.categories = (try? LocalFinanceStore.shared.fetchCategories(type: nil)) ?? []
+            self.isAuthenticated = true
+            UserDefaults.standard.set(auth.settings.faceIdEnabled, forKey: faceIdLocalKey)
+            if auth.settings.faceIdEnabled && BiometricAuthManager.shared.isBiometricAvailable {
+                self.isBiometricLocked = true
+            }
+            return
+        }
+
         guard KeychainManager.shared.getAccessToken() != nil else {
             isAuthenticated = false
             return

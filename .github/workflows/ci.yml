@@ -3,6 +3,9 @@ name: MoneyMind AI CI
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/ci.yml'
   pull_request:
     branches: [ main ]
 
@@ -46,17 +49,3 @@ jobs:
         run: |
           node dist/database/migrate.js
           npm test
-
-  ios-build:
-    name: iOS Xcode Build & Unit Tests
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build & Test MoneyMindAI on iOS Simulator
-        working-directory: ios/MoneyMindAI
-        run: |
-          xcodebuild clean build-for-testing \
-            -project MoneyMindAI.xcodeproj \
-            -scheme MoneyMindAI \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO

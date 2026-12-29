@@ -64,6 +64,56 @@ final class LocalFinanceStore {
         return idx
     }
 
+    /// Ensures a local profile exists immediately so the app opens directly without a login wall.
+    func ensureDefaultLocalAccount() -> AuthResponse {
+        if let activeId = UserDefaults.standard.string(forKey: activeUserDefaultsKey),
+           let account = db.accounts.first(where: { $0.user.id == activeId }) {
+            let token = "local-\(account.user.id)"
+            KeychainManager.shared.saveTokens(accessToken: token, refreshToken: token)
+            return AuthResponse(user: account.user, accessToken: token, refreshToken: token, settings: account.settings)
+        }
+
+        if let first = db.accounts.first {
+            let token = "local-\(first.user.id)"
+            UserDefaults.standard.set(first.user.id, forKey: activeUserDefaultsKey)
+            KeychainManager.shared.saveTokens(accessToken: token, refreshToken: token)
+            return AuthResponse(user: first.user, accessToken: token, refreshToken: token, settings: first.settings)
+        }
+
+        let now = DateHelpers.toISOString(Date())
+        let userId = UUID().uuidString
+        let user = UserProfile(
+            id: userId,
+            fullName: "محمد باسم",
+            email: "local@moneymind.app",
+            createdAt: now
+        )
+        let settings = UserSettings(
+            defaultCurrency: "IQD",
+            language: "ar",
+            dialect: "ar-IQ",
+            numberFormat: "western",
+            faceIdEnabled: false
+        )
+        let account = StoredAccount(
+            user: user,
+            passwordHash: hashPassword("local-device-profile"),
+            settings: settings,
+            categories: Self.defaultCategories(now: now),
+            transactions: [],
+            memories: [],
+            voiceSessions: [],
+            messages: []
+        )
+        db.accounts.append(account)
+        saveToDisk()
+
+        let token = "local-\(userId)"
+        UserDefaults.standard.set(userId, forKey: activeUserDefaultsKey)
+        KeychainManager.shared.saveTokens(accessToken: token, refreshToken: token)
+        return AuthResponse(user: user, accessToken: token, refreshToken: token, settings: settings)
+    }
+
     // MARK: - Auth & Account
 
     func register(fullName: String, email: String, password: String, currency: String) throws -> AuthResponse {

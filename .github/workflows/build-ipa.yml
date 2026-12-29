@@ -59,11 +59,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.0-beta"
+          NOTES="نسخة MoneyMind AI (بدون تسجيل دخول — جاهزة للتجربة المباشرة على الآيفون) مع تحويل الصوت بالعربية والعراقية محلياً، الذاكرة المالية، الرسوم البيانية، المساعد الذكي، وFace ID. يمكن التثبيت عبر AltStore أو Sideloadly أو SideStore أو TrollStore أو ESign."
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes "$NOTES"
             gh release upload "$TAG" ios/MoneyMindAI/build/MoneyMindAI.ipa --clobber
           else
             gh release create "$TAG" ios/MoneyMindAI/build/MoneyMindAI.ipa \
-              --title "MoneyMind AI v1.0.0 Beta (iOS IPA)" \
-              --notes "نسخة تجريبية (Unsigned IPA) لتطبيق MoneyMind AI على iPhone (iOS 18+). يمكن تثبيتها عبر AltStore أو Sideloadly أو SideStore أو TrollStore أو ESign." \
+              --title "MoneyMind AI Beta — تحميل مباشر (iOS IPA)" \
+              --notes "$NOTES" \
               --prerelease
           fi

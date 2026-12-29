@@ -18,7 +18,6 @@ struct TransactionsView: View {
                 filterControls
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(MoneyMindTheme.background)
 
                 if viewModel.isLoading && viewModel.transactions.isEmpty {
                     Spacer()
@@ -36,7 +35,6 @@ struct TransactionsView: View {
                         }
                         .padding(.top, 40)
                     }
-                    .background(MoneyMindTheme.background)
                 } else {
                     List {
                         ForEach(viewModel.groupedByDay, id: \.date) { group in
@@ -65,10 +63,9 @@ struct TransactionsView: View {
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
-                    .background(MoneyMindTheme.background)
                 }
             }
-            .background(MoneyMindTheme.background.ignoresSafeArea())
+            .background(LiquidGlassBackground())
             .navigationTitle("العمليات")
             .searchable(text: $viewModel.searchText, prompt: "ابحث بالوصف أو المتجر أو التصنيف...")
             .onChange(of: viewModel.searchText) { _, _ in

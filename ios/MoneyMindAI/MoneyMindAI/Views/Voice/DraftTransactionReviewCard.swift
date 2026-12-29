@@ -97,6 +97,29 @@ struct DraftTransactionReviewCard: View {
                 }
             }
 
+            // Quick IQD presets for instant 1-tap adjustment
+            if selectedCurrency == "IQD" {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach([5000, 10000, 25000, 50000, 100000, 250000], id: \.self) { preset in
+                            Button {
+                                AppPreferences.triggerImpact(.light)
+                                amountText = "\(preset)"
+                                syncChanges()
+                            } label: {
+                                Text("\(preset / 1000) ألف")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(MoneyMindTheme.accent)
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 6)
+                                    .liquidGlassPill(tint: MoneyMindTheme.accent)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+
             // Category selector
             if !filteredCategories.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {

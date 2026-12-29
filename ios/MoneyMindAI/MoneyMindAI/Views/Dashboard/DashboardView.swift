@@ -34,6 +34,11 @@ struct DashboardView: View {
                         // Quick Actions: Voice Recording + Manual Add side-by-side
                         quickActionsSection
 
+                        // Optional Monthly Budget Glass Card (configured in Settings)
+                        if AppPreferences.monthlyBudgetLimit > 0 {
+                            monthlyBudgetCard(dash, limit: AppPreferences.monthlyBudgetLimit)
+                        }
+
                         // Monthly Summary Strip
                         monthlySummaryCard(dash)
 
@@ -57,7 +62,7 @@ struct DashboardView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
-            .background(MoneyMindTheme.background.ignoresSafeArea())
+            .background(LiquidGlassBackground())
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
                 await viewModel.load()
@@ -78,50 +83,98 @@ struct DashboardView: View {
     }
 
     private var headerSection: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 12) {
+            BrandLogoView(size: 46, showGlow: true)
+
+            VStack(alignment: .leading, spacing: 3) {
                 Text("أهلاً، \(appState.currentUser?.fullName.components(separatedBy: " ").first ?? "بك")")
-                    .font(.system(size: 24, weight: .bold))
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
 
-                Text("ملخصك المالي الذكي")
-                    .font(.system(size: 14))
-                    .foregroundStyle(MoneyMindTheme.textSecondary)
+                Text("MoneyMind AI")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(MoneyMindTheme.accent)
             }
 
             Spacer()
 
             Button {
+                AppPreferences.triggerImpact(.light)
                 showingSettings = true
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "gearshape.fill")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 14.5, weight: .semibold))
                     Text("الإعدادات")
                         .font(.system(size: 13, weight: .semibold))
                 }
                 .foregroundStyle(MoneyMindTheme.textPrimary)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 9)
-                .background(MoneyMindTheme.surface)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(MoneyMindTheme.hairline, lineWidth: 1))
-                .shadow(color: MoneyMindTheme.softShadow, radius: 6, y: 2)
+                .liquidGlassPill()
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private func monthlyBudgetCard(_ dash: DashboardResponse, limit: Double) -> some View {
+        let spent = max(0, dash.thisMonth.expense)
+        let ratio = min(1.0, limit > 0 ? spent / limit : 0)
+        let percent = limit > 0 ? (spent / limit) * 100.0 : 0
+        let remaining = max(0, limit - spent)
+        let barColor: Color = percent >= 100 ? MoneyMindTheme.expense : (percent >= 80 ? MoneyMindTheme.warning : MoneyMindTheme.accent)
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("ميزانية هذا الشهر", systemImage: "target")
+                    .font(.system(size: 14.5, weight: .bold))
+                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                Spacer()
+                Text("\(String(format: "%.0f", percent))%")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(barColor)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(barColor.opacity(0.14))
+                    .clipShape(Capsule())
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(MoneyMindTheme.secondarySurface)
+                        .frame(height: 8)
+                    Capsule()
+                        .fill(barColor.gradient)
+                        .frame(width: max(0, geo.size.width * CGFloat(ratio)), height: 8)
+                }
+            }
+            .frame(height: 8)
+
+            HStack {
+                Text("المصروف: \(CurrencyFormatter.format(spent, currency: dash.currency, numberFormat: numberFormat))")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(MoneyMindTheme.textSecondary)
+                Spacer()
+                Text(percent >= 100 ? "تجاوزت الحد!" : "المتبقي: \(CurrencyFormatter.format(remaining, currency: dash.currency, numberFormat: numberFormat))")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(percent >= 100 ? MoneyMindTheme.expense : MoneyMindTheme.income)
+            }
+        }
+        .liquidGlassCard(cornerRadius: 22, padding: 16)
     }
 
     private var quickActionsSection: some View {
         HStack(spacing: 12) {
             // Voice Recording CTA
             Button {
+                AppPreferences.triggerImpact(.medium)
                 appState.selectedTab = .voice
             } label: {
                 HStack(spacing: 10) {
                     ZStack {
                         Circle()
-                            .fill(Color.white.opacity(0.22))
+                            .fill(Color.white.opacity(0.24))
                             .frame(width: 40, height: 40)
                         Image(systemName: "mic.fill")
                             .font(.system(size: 17, weight: .semibold))
@@ -131,21 +184,26 @@ struct DashboardView: View {
                         Text("سجّل بالصوت")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.white)
-                        Text("باللهجة العراقية")
+                        Text(DirectOpenAIService.shared.isConfigured ? "ذكاء OpenAI" : "باللهجة العراقية")
                             .font(.system(size: 11.5))
-                            .foregroundStyle(.white.opacity(0.86))
+                            .foregroundStyle(.white.opacity(0.88))
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(14)
                 .background(MoneyMindTheme.aiGradient)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .shadow(color: MoneyMindTheme.accent.opacity(0.22), radius: 12, y: 6)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(Color.white.opacity(0.35), lineWidth: 1)
+                )
+                .shadow(color: MoneyMindTheme.accent.opacity(0.26), radius: 14, y: 7)
             }
             .buttonStyle(.plain)
 
-            // Prominent Manual Entry CTA
+            // Prominent Manual Entry CTA (iOS 27 Liquid Glass)
             Button {
+                AppPreferences.triggerImpact(.light)
                 showingManualAdd = true
             } label: {
                 HStack(spacing: 10) {
@@ -167,14 +225,7 @@ struct DashboardView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(14)
-                .background(MoneyMindTheme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(MoneyMindTheme.hairline, lineWidth: 1)
-                )
-                .shadow(color: MoneyMindTheme.softShadow, radius: 10, y: 4)
+                .liquidGlassCard(cornerRadius: 22, padding: 14)
             }
             .buttonStyle(.plain)
         }

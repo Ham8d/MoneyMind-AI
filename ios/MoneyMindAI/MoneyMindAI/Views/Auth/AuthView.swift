@@ -10,16 +10,7 @@ struct AuthView: View {
             VStack(spacing: 28) {
                 // Brand Hero
                 VStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .fill(MoneyMindTheme.aiGradient)
-                            .frame(width: 78, height: 78)
-                            .shadow(color: MoneyMindTheme.accent.opacity(0.28), radius: 18, y: 10)
-
-                        Image(systemName: "waveform.and.magnifyingglass")
-                            .font(.system(size: 32, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
+                    BrandLogoView(size: 84, showGlow: true)
 
                     VStack(spacing: 6) {
                         Text("MoneyMind AI")
@@ -184,7 +175,7 @@ struct AuthView: View {
             }
             .padding(.horizontal, 20)
         }
-        .background(MoneyMindTheme.background.ignoresSafeArea())
+        .background(LiquidGlassBackground())
     }
 
     private func inputField(

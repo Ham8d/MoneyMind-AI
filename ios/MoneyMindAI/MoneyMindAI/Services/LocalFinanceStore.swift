@@ -194,6 +194,68 @@ final class LocalFinanceStore {
         logout()
     }
 
+    func updateUserProfileName(_ newName: String) throws -> UserProfile {
+        let idx = try activeAccountIndex()
+        let cleaned = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleaned.count >= 2 else {
+            throw APIError.serverError(statusCode: 400, code: "INVALID_NAME", message: "يرجى إدخال اسم من حرفين على الأقل")
+        }
+        let old = db.accounts[idx].user
+        let updated = UserProfile(id: old.id, fullName: cleaned, email: old.email, createdAt: old.createdAt)
+        db.accounts[idx] = StoredAccount(
+            user: updated,
+            passwordHash: db.accounts[idx].passwordHash,
+            settings: db.accounts[idx].settings,
+            categories: db.accounts[idx].categories,
+            transactions: db.accounts[idx].transactions,
+            memories: db.accounts[idx].memories,
+            voiceSessions: db.accounts[idx].voiceSessions,
+            messages: db.accounts[idx].messages
+        )
+        saveToDisk()
+        return updated
+    }
+
+    func fetchAccountStats() -> (transactionsCount: Int, memoriesCount: Int, categoriesCount: Int) {
+        guard let idx = try? activeAccountIndex() else { return (0, 0, 0) }
+        let acc = db.accounts[idx]
+        return (acc.transactions.count, acc.memories.count, acc.categories.count)
+    }
+
+    func exportTransactionsCSV() -> String {
+        let bom = "\u{FEFF}"
+        var lines = ["التاريخ,النوع,المبلغ,العملة,التصنيف,الوصف,المتجر,المصدر"]
+        guard let idx = try? activeAccountIndex() else { return bom + lines.joined(separator: "\n") }
+        let sorted = db.accounts[idx].transactions.sorted { $0.parsedDate > $1.parsedDate }
+        let fmt = DateFormatter()
+        fmt.dateFormat = "yyyy-MM-dd HH:mm"
+
+        func esc(_ value: String) -> String {
+            let safe = value.replacingOccurrences(of: "\"", with: "\"\"")
+            return "\"\(safe)\""
+        }
+
+        for tx in sorted {
+            let dateStr = fmt.string(from: tx.parsedDate)
+            let typeAr = tx.type == .income ? "إيراد" : "مصروف"
+            let amountStr = String(format: "%.0f", tx.amount)
+            let catName = tx.category?.nameAr ?? "غير مصنف"
+            let merchant = tx.merchantName ?? ""
+            let sourceAr = tx.source == "voice" ? "صوتي" : "يدوي"
+            lines.append([
+                esc(dateStr),
+                esc(typeAr),
+                amountStr,
+                esc(tx.currency),
+                esc(catName),
+                esc(tx.description),
+                esc(merchant),
+                esc(sourceAr)
+            ].joined(separator: ","))
+        }
+        return bom + lines.joined(separator: "\n")
+    }
+
     // MARK: - Settings
 
     func fetchSettings() throws -> UserSettings {
@@ -404,12 +466,13 @@ final class LocalFinanceStore {
     func parseTranscript(_ transcript: String, durationSeconds: Double? = nil) throws -> VoiceSession {
         let idx = try activeAccountIndex()
         let account = db.accounts[idx]
-        let (drafts, needsClarification, question) = IraqiArabicFinancialParser.extractDrafts(
+        let (rawDrafts, needsClarification, question) = IraqiArabicFinancialParser.extractDrafts(
             from: transcript,
             defaultCurrency: account.settings.defaultCurrency,
             categories: account.categories,
             memories: account.memories
         )
+        let drafts = ensureNonEmptyDrafts(rawDrafts, transcript: transcript, account: account)
 
         let session = VoiceSession(
             id: UUID().uuidString,
@@ -435,12 +498,13 @@ final class LocalFinanceStore {
         }
         let old = db.accounts[idx].voiceSessions[sIdx]
         let combined = "\(old.transcript) \(clarification.trimmingCharacters(in: .whitespacesAndNewlines))"
-        let (drafts, needsClarification, question) = IraqiArabicFinancialParser.extractDrafts(
+        let (rawDrafts, needsClarification, question) = IraqiArabicFinancialParser.extractDrafts(
             from: combined,
             defaultCurrency: db.accounts[idx].settings.defaultCurrency,
             categories: db.accounts[idx].categories,
             memories: db.accounts[idx].memories
         )
+        let drafts = ensureNonEmptyDrafts(rawDrafts, transcript: combined, account: db.accounts[idx])
         let updated = VoiceSession(
             id: old.id,
             transcript: combined,
@@ -532,6 +596,100 @@ final class LocalFinanceStore {
             confirmedAt: nil
         )
         saveToDisk()
+    }
+
+    func fetchExtractionContext() throws -> (defaultCurrency: String, categories: [Category], memories: [FinancialMemory]) {
+        let idx = try activeAccountIndex()
+        let acc = db.accounts[idx]
+        return (acc.settings.defaultCurrency, acc.categories, acc.memories)
+    }
+
+    func storeExternalVoiceSession(
+        transcript: String,
+        drafts: [VoiceDraftTransaction],
+        needsClarification: Bool,
+        clarificationQuestion: String?,
+        durationSeconds: Double?
+    ) throws -> VoiceSession {
+        let idx = try activeAccountIndex()
+        let safeDrafts = ensureNonEmptyDrafts(drafts, transcript: transcript, account: db.accounts[idx])
+        let session = VoiceSession(
+            id: UUID().uuidString,
+            transcript: transcript.trimmingCharacters(in: .whitespacesAndNewlines),
+            languageDetected: "ar",
+            drafts: safeDrafts,
+            needsClarification: needsClarification,
+            clarificationQuestion: clarificationQuestion,
+            status: needsClarification ? "needs_clarification" : "pending_review",
+            durationSeconds: durationSeconds,
+            createdAt: DateHelpers.toISOString(Date()),
+            confirmedAt: nil
+        )
+        db.accounts[idx].voiceSessions.insert(session, at: 0)
+        saveToDisk()
+        return session
+    }
+
+    func fetchVoiceSessionTranscript(sessionId: String) throws -> String {
+        let idx = try activeAccountIndex()
+        guard let session = db.accounts[idx].voiceSessions.first(where: { $0.id == sessionId }) else {
+            throw APIError.serverError(statusCode: 404, code: "NOT_FOUND", message: "الجلسة الصوتية غير موجودة")
+        }
+        return session.transcript
+    }
+
+    func updateExternalVoiceSession(
+        sessionId: String,
+        transcript: String,
+        drafts: [VoiceDraftTransaction],
+        needsClarification: Bool,
+        clarificationQuestion: String?
+    ) throws -> VoiceSession {
+        let idx = try activeAccountIndex()
+        guard let sIdx = db.accounts[idx].voiceSessions.firstIndex(where: { $0.id == sessionId }) else {
+            throw APIError.serverError(statusCode: 404, code: "NOT_FOUND", message: "الجلسة الصوتية غير موجودة")
+        }
+        let old = db.accounts[idx].voiceSessions[sIdx]
+        let safeDrafts = ensureNonEmptyDrafts(drafts, transcript: transcript, account: db.accounts[idx])
+        let updated = VoiceSession(
+            id: old.id,
+            transcript: transcript,
+            languageDetected: "ar",
+            drafts: safeDrafts,
+            needsClarification: needsClarification,
+            clarificationQuestion: clarificationQuestion,
+            status: needsClarification ? "needs_clarification" : "pending_review",
+            durationSeconds: old.durationSeconds,
+            createdAt: old.createdAt,
+            confirmedAt: nil
+        )
+        db.accounts[idx].voiceSessions[sIdx] = updated
+        saveToDisk()
+        return updated
+    }
+
+    private func ensureNonEmptyDrafts(
+        _ drafts: [VoiceDraftTransaction],
+        transcript: String,
+        account: StoredAccount
+    ) -> [VoiceDraftTransaction] {
+        if !drafts.isEmpty { return drafts }
+        let defaultCat = account.categories.first(where: { $0.type == .expense }) ?? account.categories.first
+        return [
+            VoiceDraftTransaction(
+                tempId: "fallback-\(UUID().uuidString.prefix(6))",
+                type: .expense,
+                amount: nil,
+                currency: account.settings.defaultCurrency,
+                categoryId: defaultCat?.id,
+                categoryName: defaultCat?.nameAr ?? "مصروفات أخرى",
+                description: transcript.trimmingCharacters(in: .whitespacesAndNewlines),
+                merchantName: nil,
+                transactionDate: DateHelpers.toISOString(Date()),
+                confidence: 0.6,
+                matchedMemoryId: nil
+            )
+        ]
     }
 
     // MARK: - Dashboard & Analytics (100% Programmatic)
@@ -687,6 +845,42 @@ final class LocalFinanceStore {
         saveToDisk()
 
         return SendAssistantMessageResponse(userMessage: userMsg, assistantMessage: assistantMsg, usedAIModel: "local-verified-engine")
+    }
+
+    func prepareOpenAIAssistantContext(question: String) throws -> (
+        metrics: AssistantComputedMetrics,
+        topCategories: [CategoryBreakdownItem],
+        recentHistory: [AssistantMessage],
+        learnedMemoryReply: String?
+    ) {
+        let idx = try activeAccountIndex()
+        let account = db.accounts[idx]
+        let metrics = computeMetrics(for: account, question: question)
+        let topCats = Self.breakdown(transactions: account.transactions.filter { $0.type == .expense })
+        let learned = tryLearnMemory(accountIndex: idx, message: question)
+        return (metrics, topCats, Array(account.messages.suffix(8)), learned)
+    }
+
+    func saveExternalAssistantExchange(
+        question: String,
+        reply: String,
+        metrics: AssistantComputedMetrics,
+        modelName: String
+    ) throws -> SendAssistantMessageResponse {
+        let idx = try activeAccountIndex()
+        let now = DateHelpers.toISOString(Date())
+        let userMsg = AssistantMessage(id: UUID().uuidString, role: "user", content: question, computedMetrics: nil, createdAt: now)
+        let assistantMsg = AssistantMessage(
+            id: UUID().uuidString,
+            role: "assistant",
+            content: reply,
+            computedMetrics: metrics,
+            createdAt: DateHelpers.toISOString(Date())
+        )
+        db.accounts[idx].messages.append(userMsg)
+        db.accounts[idx].messages.append(assistantMsg)
+        saveToDisk()
+        return SendAssistantMessageResponse(userMessage: userMsg, assistantMessage: assistantMsg, usedAIModel: modelName)
     }
 
     private func tryLearnMemory(accountIndex idx: Int, message: String) -> String? {

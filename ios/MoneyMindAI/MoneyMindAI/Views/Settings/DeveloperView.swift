@@ -11,16 +11,7 @@ struct DeveloperView: View {
             VStack(spacing: 22) {
                 // Developer Identity Card
                 VStack(spacing: 14) {
-                    ZStack {
-                        Circle()
-                            .fill(MoneyMindTheme.aiGradient)
-                            .frame(width: 88, height: 88)
-                            .shadow(color: MoneyMindTheme.accent.opacity(0.25), radius: 18, y: 8)
-
-                        Text("م.ب")
-                            .font(.system(size: 30, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
-                    }
+                    BrandLogoView(size: 92, showGlow: true)
 
                     VStack(spacing: 5) {
                         Text("محمد باسم")
@@ -36,13 +27,12 @@ struct DeveloperView: View {
                             .foregroundStyle(MoneyMindTheme.accent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 5)
-                            .background(MoneyMindTheme.accentSoft)
-                            .clipShape(Capsule())
+                            .liquidGlassPill()
                             .padding(.top, 4)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .appleCard(cornerRadius: 26, padding: 24)
+                .liquidGlassCard(cornerRadius: 28, padding: 24)
 
                 // Direct Contact Links
                 VStack(alignment: .leading, spacing: 14) {
@@ -76,7 +66,7 @@ struct DeveloperView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                .appleCard()
+                .liquidGlassCard()
 
                 Text("Developed by Mohammed Bassem")
                     .font(.system(size: 12.5, weight: .medium))
@@ -85,7 +75,7 @@ struct DeveloperView: View {
             }
             .padding(18)
         }
-        .background(MoneyMindTheme.background.ignoresSafeArea())
+        .background(LiquidGlassBackground())
         .navigationTitle("عن المطور – Developer")
         .navigationBarTitleDisplayMode(.inline)
     }

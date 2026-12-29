@@ -10,20 +10,12 @@ struct BiometricLockView: View {
 
     var body: some View {
         ZStack {
-            MoneyMindTheme.background.ignoresSafeArea()
+            LiquidGlassBackground()
 
             VStack(spacing: 24) {
                 Spacer()
 
-                ZStack {
-                    Circle()
-                        .fill(MoneyMindTheme.accentSoft)
-                        .frame(width: 96, height: 96)
-
-                    Image(systemName: biometric.iconName)
-                        .font(.system(size: 42, weight: .medium))
-                        .foregroundStyle(MoneyMindTheme.accent)
-                }
+                BrandLogoView(size: 92, showGlow: true)
 
                 VStack(spacing: 8) {
                     Text("MoneyMind AI مقفل")

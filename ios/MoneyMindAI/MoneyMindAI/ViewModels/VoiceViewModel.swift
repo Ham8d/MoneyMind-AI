@@ -36,7 +36,7 @@ final class VoiceViewModel {
 
     private func beginRecording() async {
         do {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            AppPreferences.triggerImpact(.medium)
             currentSession = nil
             editableDrafts = []
             try await recorder.startRecording()
@@ -48,7 +48,7 @@ final class VoiceViewModel {
     }
 
     private func finishRecordingAndProcess() async {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        AppPreferences.triggerImpact(.light)
         guard let recording = recorder.stopRecording() else {
             phase = .idle
             return
@@ -111,6 +111,7 @@ final class VoiceViewModel {
     }
 
     func addBlankDraft(currency: String, categories: [Category]) {
+        AppPreferences.triggerImpact(.light)
         let defaultCat = categories.first(where: { $0.type == .expense })
         let newDraft = VoiceDraftTransaction(
             tempId: "draft-\(UUID().uuidString.prefix(6))",
@@ -176,7 +177,7 @@ final class VoiceViewModel {
                 sessionId: session.id,
                 items: payloads
             )
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            AppPreferences.triggerSuccess()
             phase = .saved(
                 count: response.savedTransactions.count,
                 learnedMemories: response.learnedMemoriesCount
@@ -211,11 +212,34 @@ final class VoiceViewModel {
 
     private func applySession(_ session: VoiceSession) {
         currentSession = session
-        editableDrafts = session.drafts
-        if session.needsClarification {
+        if session.drafts.isEmpty {
+            let ctx = try? LocalFinanceStore.shared.fetchExtractionContext()
+            let defaultCat = ctx?.categories.first(where: { $0.type == .expense })
+            editableDrafts = [
+                VoiceDraftTransaction(
+                    tempId: "fallback-\(UUID().uuidString.prefix(6))",
+                    type: .expense,
+                    amount: nil,
+                    currency: ctx?.defaultCurrency ?? "IQD",
+                    categoryId: defaultCat?.id,
+                    categoryName: defaultCat?.nameAr ?? "مصروفات أخرى",
+                    description: session.transcript,
+                    merchantName: nil,
+                    transactionDate: DateHelpers.toISOString(Date()),
+                    confidence: 0.7,
+                    matchedMemoryId: nil
+                )
+            ]
+        } else {
+            editableDrafts = session.drafts
+        }
+
+        let hasValidAmount = editableDrafts.contains { ($0.amount ?? 0) > 0 }
+        if session.needsClarification && !hasValidAmount {
             phase = .needsClarification
         } else {
             phase = .reviewing
         }
+        AppPreferences.triggerImpact(.light)
     }
 }

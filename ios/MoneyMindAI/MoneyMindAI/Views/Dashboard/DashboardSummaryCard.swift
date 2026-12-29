@@ -32,8 +32,7 @@ struct DashboardSummaryCard: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(MoneyMindTheme.secondarySurface)
-                .clipShape(Capsule())
+                .liquidGlassPill(tint: thisMonth.net >= 0 ? MoneyMindTheme.income : MoneyMindTheme.expense)
             }
 
             Divider()
@@ -57,7 +56,7 @@ struct DashboardSummaryCard: View {
                 )
             }
         }
-        .appleCard(cornerRadius: 26, padding: 20)
+        .liquidGlassCard(cornerRadius: 28, padding: 20)
     }
 
     private func metricPill(
@@ -91,7 +90,11 @@ struct DashboardSummaryCard: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(MoneyMindTheme.background)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.white.opacity(0.68))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.85), lineWidth: 1)
+        )
     }
 }

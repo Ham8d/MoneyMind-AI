@@ -118,7 +118,7 @@ struct AIAssistantView: View {
                     Divider().overlay(MoneyMindTheme.hairline)
                 }
             }
-            .background(MoneyMindTheme.background.ignoresSafeArea())
+            .background(LiquidGlassBackground())
             .navigationTitle("المساعد الذكي")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -149,29 +149,34 @@ struct AIAssistantView: View {
 
     private var welcomeCard: some View {
         VStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(MoneyMindTheme.aiGradient)
-                    .frame(width: 64, height: 64)
-                    .shadow(color: MoneyMindTheme.accent.opacity(0.25), radius: 14, y: 6)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
+            BrandLogoView(size: 72, showGlow: true)
 
             VStack(spacing: 6) {
-                Text("مساعد MoneyMind المالي")
-                    .font(.system(size: 19, weight: .bold))
+                Text("مساعد MoneyMind الذكي")
+                    .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
 
-                Text("جميع الإجابات تُحسب برمجياً من بياناتك الحقيقية في قاعدة البيانات، ويمكنك أيضاً تعليمه تصنيفات المتاجر مثل: «مطعم أبو علي يصنف ضمن المطاعم».")
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(DirectOpenAIService.shared.isConfigured ? MoneyMindTheme.income : MoneyMindTheme.accent)
+                        .frame(width: 7, height: 7)
+                    Text(DirectOpenAIService.shared.isConfigured ? "مدعوم بـ OpenAI + بياناتك الحقيقية" : "محرك التحليل المالي الحقيقي")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(DirectOpenAIService.shared.isConfigured ? MoneyMindTheme.income : MoneyMindTheme.accent)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .liquidGlassPill(tint: DirectOpenAIService.shared.isConfigured ? MoneyMindTheme.income : MoneyMindTheme.accent)
+
+                Text("جميع الإجابات تُحسب برمجياً من بياناتك الحقيقية، ويمكنك أيضاً تعليمه تصنيفات المتاجر مثل: «مطعم أبو علي يصنف ضمن المطاعم».")
                     .font(.system(size: 13.5))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
                     .multilineTextAlignment(.center)
+                    .padding(.top, 4)
             }
         }
-        .appleCard(cornerRadius: 24, padding: 22)
-        .padding(.top, 20)
+        .liquidGlassCard(cornerRadius: 26, padding: 22)
+        .padding(.top, 16)
     }
 
     private func messageBubble(_ message: AssistantMessage) -> some View {
@@ -180,11 +185,9 @@ struct AIAssistantView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 if !message.isUser {
-                    HStack(spacing: 5) {
-                        Image(systemName: "checkmark.shield.fill")
-                            .font(.system(size: 11))
-                            .foregroundStyle(MoneyMindTheme.income)
-                        Text("محسوب من بياناتك الحقيقية")
+                    HStack(spacing: 6) {
+                        BrandLogoView(size: 20)
+                        Text("MoneyMind AI • محسوب من بياناتك الحقيقية")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(MoneyMindTheme.textSecondary)
                     }
@@ -213,14 +216,15 @@ struct AIAssistantView: View {
             .background(
                 message.isUser
                 ? AnyShapeStyle(MoneyMindTheme.aiGradient)
-                : AnyShapeStyle(MoneyMindTheme.surface)
+                : AnyShapeStyle(.ultraThinMaterial)
             )
+            .background(message.isUser ? Color.clear : Color.white.opacity(0.65))
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(message.isUser ? Color.clear : MoneyMindTheme.hairline, lineWidth: 1)
+                    .stroke(message.isUser ? Color.white.opacity(0.28) : MoneyMindTheme.glassRimGradient, lineWidth: 1)
             )
-            .shadow(color: MoneyMindTheme.softShadow, radius: 8, y: 3)
+            .shadow(color: MoneyMindTheme.softShadow, radius: 10, y: 4)
 
             if !message.isUser { Spacer(minLength: 32) }
         }

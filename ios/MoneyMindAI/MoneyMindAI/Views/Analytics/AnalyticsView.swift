@@ -55,7 +55,7 @@ struct AnalyticsView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
             }
-            .background(MoneyMindTheme.background.ignoresSafeArea())
+            .background(LiquidGlassBackground())
             .navigationTitle("التحليلات المالية")
             .refreshable {
                 await viewModel.load()

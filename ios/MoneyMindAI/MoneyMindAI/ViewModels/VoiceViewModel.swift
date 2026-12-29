@@ -1,0 +1,193 @@
+import Foundation
+import Observation
+import UIKit
+
+enum VoiceFlowPhase: Equatable {
+    case idle
+    case listening
+    case processing
+    case needsClarification
+    case reviewing
+    case saving
+    case saved(count: Int, learnedMemories: Int)
+}
+
+@MainActor
+@Observable
+final class VoiceViewModel {
+    let recorder = VoiceRecordingService()
+
+    var phase: VoiceFlowPhase = .idle
+    var currentSession: VoiceSession?
+    var editableDrafts: [VoiceDraftTransaction] = []
+    var clarificationInput = ""
+    var quickTextInput = ""
+    var showTextInputMode = false
+    var errorMessage: String?
+
+    func toggleRecording() async {
+        errorMessage = nil
+        if recorder.isRecording {
+            await finishRecordingAndProcess()
+        } else {
+            await beginRecording()
+        }
+    }
+
+    private func beginRecording() async {
+        do {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            currentSession = nil
+            editableDrafts = []
+            try await recorder.startRecording()
+            phase = .listening
+        } catch {
+            phase = .idle
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func finishRecordingAndProcess() async {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        guard let recording = recorder.stopRecording() else {
+            phase = .idle
+            return
+        }
+
+        guard recording.duration >= 0.4 else {
+            try? FileManager.default.removeItem(at: recording.url)
+            phase = .idle
+            errorMessage = "التسجيل قصير جداً، اضغط وتحدث بوضوح عن العملية."
+            return
+        }
+
+        phase = .processing
+        do {
+            let session = try await VoiceProcessingService.shared.uploadAndProcessAudio(
+                fileURL: recording.url,
+                durationSeconds: recording.duration
+            )
+            applySession(session)
+        } catch {
+            phase = .idle
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func processTypedUtterance() async {
+        let trimmed = quickTextInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        errorMessage = nil
+        phase = .processing
+        do {
+            let session = try await VoiceProcessingService.shared.parseTranscriptText(trimmed)
+            quickTextInput = ""
+            applySession(session)
+        } catch {
+            phase = .idle
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func submitClarification() async {
+        guard let session = currentSession else { return }
+        let trimmed = clarificationInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        errorMessage = nil
+        phase = .processing
+        do {
+            let updated = try await VoiceProcessingService.shared.clarifySession(
+                sessionId: session.id,
+                clarification: trimmed
+            )
+            clarificationInput = ""
+            applySession(updated)
+        } catch {
+            phase = .needsClarification
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func removeDraft(id: String) {
+        editableDrafts.removeAll { $0.id == id }
+        if editableDrafts.isEmpty {
+            Task { await cancelCurrentSession() }
+        }
+    }
+
+    func confirmAndSaveAll(appState: AppState) async {
+        guard let session = currentSession else { return }
+        errorMessage = nil
+
+        var payloads: [ApprovedDraftItemPayload] = []
+        for draft in editableDrafts {
+            guard let amount = draft.amount, amount > 0 else {
+                errorMessage = "يرجى إدخال مبلغ صحيح لجميع العمليات قبل الحفظ."
+                return
+            }
+            payloads.append(
+                ApprovedDraftItemPayload(
+                    type: draft.type,
+                    amount: amount,
+                    currency: draft.currency,
+                    categoryId: draft.categoryId,
+                    categoryName: draft.categoryName,
+                    description: draft.description,
+                    merchantName: draft.merchantName,
+                    transactionDate: draft.transactionDate,
+                    notes: nil,
+                    rememberMerchant: draft.rememberMerchant
+                )
+            )
+        }
+
+        guard !payloads.isEmpty else { return }
+
+        phase = .saving
+        do {
+            let response = try await VoiceProcessingService.shared.confirmSession(
+                sessionId: session.id,
+                items: payloads
+            )
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            phase = .saved(
+                count: response.savedTransactions.count,
+                learnedMemories: response.learnedMemoriesCount
+            )
+            appState.notifyDataChanged()
+        } catch {
+            phase = .reviewing
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func cancelCurrentSession() async {
+        if recorder.isRecording {
+            recorder.cancelRecording()
+        }
+        if let session = currentSession {
+            await VoiceProcessingService.shared.cancelSession(sessionId: session.id)
+        }
+        reset()
+    }
+
+    func reset() {
+        currentSession = nil
+        editableDrafts = []
+        clarificationInput = ""
+        errorMessage = nil
+        phase = .idle
+    }
+
+    private func applySession(_ session: VoiceSession) {
+        currentSession = session
+        editableDrafts = session.drafts
+        if session.needsClarification {
+            phase = .needsClarification
+        } else {
+            phase = .reviewing
+        }
+    }
+}

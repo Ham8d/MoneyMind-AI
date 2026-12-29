@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: moneymind-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-moneymind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-moneymind_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-moneymind_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - moneymind_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-moneymind} -d ${POSTGRES_DB:-moneymind_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: moneymind-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-moneymind}:${POSTGRES_PASSWORD:-moneymind_secret}@postgres:5432/${POSTGRES_DB:-moneymind_db}
+      PORT: 8080
+    ports:
+      - "8080:8080"
+
+volumes:
+  moneymind_pgdata:

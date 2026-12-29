@@ -85,17 +85,22 @@ struct AIAssistantView: View {
                     .padding(.vertical, 8)
                 }
 
-                // Input Composer Bar
+                // Input Composer Bar (iOS 27 Liquid Glass)
                 HStack(spacing: 10) {
                     TextField("اسأل عن مصروفاتك أو علّم الذاكرة المالية...", text: $viewModel.inputText, axis: .vertical)
                         .lineLimit(1...4)
                         .font(.system(size: 15))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
-                        .background(MoneyMindTheme.secondarySurface)
+                        .background(Color.white.opacity(0.72))
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .stroke(MoneyMindTheme.glassRimGradient, lineWidth: 1.1)
+                        )
 
                     Button {
+                        AppPreferences.triggerImpact(.light)
                         Task { await viewModel.send() }
                     } label: {
                         Image(systemName: "arrow.up")
@@ -108,16 +113,18 @@ struct AIAssistantView: View {
                                 : AnyShapeStyle(MoneyMindTheme.aiGradient)
                             )
                             .clipShape(Circle())
+                            .contentShape(Circle())
                     }
                     .disabled(viewModel.inputText.trimmingCharacters(in: .whitespaces).isEmpty || viewModel.isSending)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(.ultraThinMaterial)
                 .overlay(alignment: .top) {
                     Divider().overlay(MoneyMindTheme.hairline)
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(LiquidGlassBackground())
             .navigationTitle("المساعد الذكي")
             .navigationBarTitleDisplayMode(.inline)
@@ -131,6 +138,13 @@ struct AIAssistantView: View {
                                 .foregroundStyle(MoneyMindTheme.textSecondary)
                         }
                     }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("تم") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                    .fontWeight(.bold)
                 }
             }
             .alert("مسح سجل المحادثة؟", isPresented: $showClearConfirm) {

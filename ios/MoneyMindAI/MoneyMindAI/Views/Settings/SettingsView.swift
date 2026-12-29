@@ -470,7 +470,7 @@ struct SettingsView: View {
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
                 Spacer()
-                Text("2.2.0")
+                Text("2.2.1")
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .foregroundStyle(MoneyMindTheme.textSecondary)
             }

@@ -1,10 +1,15 @@
+import Combine
 import SwiftUI
+import UIKit
 
-/// iOS 27 Floating Liquid Glass Tab Bar navigation with smooth sliding glass lens,
-/// full-area hit targets, and zero 6-tab UIKit "More" crashes.
+/// iOS 27 Floating Liquid Glass Tab Bar navigation.
+/// Uses a VStack layout so every tab's content (including the Assistant composer bar
+/// and Dashboard's bottom transaction rows) sits strictly ABOVE the floating dock
+/// and never gets covered, while automatically hiding the dock when the keyboard opens.
 struct MainTabView: View {
     @Environment(AppState.self) private var appState
     @Namespace private var tabGlassNamespace
+    @State private var isKeyboardVisible = false
 
     private let tabs: [(tab: MainTab, title: String, icon: String)] = [
         (.dashboard, "الرئيسية", "house.fill"),
@@ -16,26 +21,44 @@ struct MainTabView: View {
 
     var body: some View {
         ZStack {
-            switch appState.selectedTab {
-            case .dashboard:
-                DashboardView()
-            case .transactions:
-                TransactionsView()
-            case .voice:
-                AIVoiceView()
-            case .analytics:
-                AnalyticsView()
-            case .assistant:
-                AIAssistantView()
+            LiquidGlassBackground()
+
+            VStack(spacing: 0) {
+                Group {
+                    switch appState.selectedTab {
+                    case .dashboard:
+                        DashboardView()
+                    case .transactions:
+                        TransactionsView()
+                    case .voice:
+                        AIVoiceView()
+                    case .analytics:
+                        AnalyticsView()
+                    case .assistant:
+                        AIAssistantView()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if !isKeyboardVisible {
+                    floatingLiquidGlassTabBar
+                        .padding(.horizontal, 14)
+                        .padding(.top, 8)
+                        .padding(.bottom, 8)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            floatingLiquidGlassTabBar
-                .padding(.horizontal, 14)
-                .padding(.top, 6)
-                .padding(.bottom, 6)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.2)) {
+                isKeyboardVisible = true
+            }
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.2)) {
+                isKeyboardVisible = false
+            }
+        }
         .alert(
             "تنبيه: تجاوزت حد المصروفات ⚠️",
             isPresented: Binding(

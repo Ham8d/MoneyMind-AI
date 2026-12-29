@@ -49,6 +49,7 @@
 		E50C49491DE2D45BEE1ECCDA /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D8019DB23393D7C0A524792 /* AuthView.swift */; };
 		94AD9AC6ED141100531B402C /* BiometricLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83AA9F39C064CB28CBCEEFA7 /* BiometricLockView.swift */; };
 		CC805F929187ED970E1F64F6 /* BrandLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 311564CC9F1DC5C40DE6659C /* BrandLogoView.swift */; };
+		F0663BCA0180C05886850915 /* BudgetLimitsEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BF292C41417A20FC8346E15 /* BudgetLimitsEditorSheet.swift */; };
 		AD8704E69FC7E7CDE50C8131 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD4500C63531F57BDAFC6B86 /* EmptyStateView.swift */; };
 		482B7FE5B814ADB502DADFD9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = E410B0FF91ABA696937A41B5 /* Theme.swift */; };
 		37926A8C7BABA3399A94E188 /* TransactionRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF3F8CD621E490C680A3A41 /* TransactionRowView.swift */; };
@@ -125,6 +126,7 @@
 		8D8019DB23393D7C0A524792 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthView.swift"; sourceTree = "<group>"; };
 		83AA9F39C064CB28CBCEEFA7 /* BiometricLockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BiometricLockView.swift"; sourceTree = "<group>"; };
 		311564CC9F1DC5C40DE6659C /* BrandLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BrandLogoView.swift"; sourceTree = "<group>"; };
+		5BF292C41417A20FC8346E15 /* BudgetLimitsEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BudgetLimitsEditorSheet.swift"; sourceTree = "<group>"; };
 		BD4500C63531F57BDAFC6B86 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EmptyStateView.swift"; sourceTree = "<group>"; };
 		E410B0FF91ABA696937A41B5 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
 		7AF3F8CD621E490C680A3A41 /* TransactionRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TransactionRowView.swift"; sourceTree = "<group>"; };
@@ -348,6 +350,7 @@
 			isa = PBXGroup;
 			children = (
 				311564CC9F1DC5C40DE6659C /* BrandLogoView.swift */,
+				5BF292C41417A20FC8346E15 /* BudgetLimitsEditorSheet.swift */,
 				BD4500C63531F57BDAFC6B86 /* EmptyStateView.swift */,
 				E410B0FF91ABA696937A41B5 /* Theme.swift */,
 				7AF3F8CD621E490C680A3A41 /* TransactionRowView.swift */,
@@ -542,6 +545,7 @@
 				E50C49491DE2D45BEE1ECCDA /* AuthView.swift in Sources */,
 				94AD9AC6ED141100531B402C /* BiometricLockView.swift in Sources */,
 				CC805F929187ED970E1F64F6 /* BrandLogoView.swift in Sources */,
+				F0663BCA0180C05886850915 /* BudgetLimitsEditorSheet.swift in Sources */,
 				AD8704E69FC7E7CDE50C8131 /* EmptyStateView.swift in Sources */,
 				482B7FE5B814ADB502DADFD9 /* Theme.swift in Sources */,
 				37926A8C7BABA3399A94E188 /* TransactionRowView.swift in Sources */,
@@ -620,14 +624,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MoneyMindAI/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mohammedbassem.MoneyMindAI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;
@@ -642,14 +646,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MoneyMindAI/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mohammedbassem.MoneyMindAI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;

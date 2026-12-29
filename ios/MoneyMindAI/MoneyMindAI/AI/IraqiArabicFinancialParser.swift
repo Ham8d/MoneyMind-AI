@@ -334,8 +334,24 @@ enum IraqiArabicFinancialParser {
             }
 
             if let num = Double(tok), num > 0 {
-                current += num
-                foundAnyNumber = true
+                // Apple Speech frequently transcribes "ألف" as "1000" after spoken numbers
+                // e.g. "بخمسة وعشرين 1000" -> 25 * 1000 = 25,000
+                if num == 1_000 && current > 0 && current < 1_000 {
+                    total += current * 1_000
+                    current = 0
+                    lastMultiplier = 1_000
+                    foundAnyNumber = true
+                } else if num == 1_000_000 && current > 0 && current < 1_000 {
+                    total += current * 1_000_000
+                    current = 0
+                    lastMultiplier = 1_000_000
+                    foundAnyNumber = true
+                } else {
+                    current += num
+                    if num == 1_000 { lastMultiplier = 1_000 }
+                    if num == 1_000_000 { lastMultiplier = 1_000_000 }
+                    foundAnyNumber = true
+                }
             } else if let val = numberValues[tok] {
                 current += val
                 foundAnyNumber = true

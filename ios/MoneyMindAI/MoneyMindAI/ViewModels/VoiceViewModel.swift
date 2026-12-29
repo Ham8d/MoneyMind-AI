@@ -129,9 +129,11 @@ final class VoiceViewModel {
     }
 
     func removeDraft(id: String) {
-        editableDrafts.removeAll { $0.id == id }
-        if editableDrafts.isEmpty {
-            Task { await cancelCurrentSession() }
+        let remaining = editableDrafts.filter { $0.id != id }
+        if remaining.isEmpty {
+            cancelCurrentSession()
+        } else {
+            editableDrafts = remaining
         }
     }
 
@@ -167,6 +169,7 @@ final class VoiceViewModel {
 
         guard !payloads.isEmpty else { return }
 
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         phase = .saving
         do {
             let response = try await VoiceProcessingService.shared.confirmSession(
@@ -185,23 +188,25 @@ final class VoiceViewModel {
         }
     }
 
-    func cancelCurrentSession() async {
+    func cancelCurrentSession() {
+        let sessionId = currentSession?.id
         AppleSpeechRecognizer.shared.cancelActiveRecognition()
         if recorder.isRecording {
             recorder.cancelRecording()
         }
-        if let session = currentSession {
-            await VoiceProcessingService.shared.cancelSession(sessionId: session.id)
-        }
         reset()
+        if let sessionId {
+            LocalFinanceStore.shared.cancelVoiceSession(sessionId: sessionId)
+        }
     }
 
     func reset() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        phase = .idle
         currentSession = nil
         editableDrafts = []
         clarificationInput = ""
         errorMessage = nil
-        phase = .idle
     }
 
     private func applySession(_ session: VoiceSession) {

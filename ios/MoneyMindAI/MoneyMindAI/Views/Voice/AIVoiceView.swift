@@ -226,7 +226,7 @@ struct AIVoiceView: View {
                 .multilineTextAlignment(.center)
 
             Button("إلغاء التسجيل", role: .destructive) {
-                Task { await viewModel.cancelCurrentSession() }
+                viewModel.cancelCurrentSession()
             }
             .font(.system(size: 13.5, weight: .semibold))
             .padding(.top, 6)
@@ -338,7 +338,7 @@ struct AIVoiceView: View {
 
             HStack(spacing: 12) {
                 Button {
-                    Task { await viewModel.cancelCurrentSession() }
+                    viewModel.cancelCurrentSession()
                 } label: {
                     Text("إلغاء")
                         .font(.system(size: 15, weight: .semibold))

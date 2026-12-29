@@ -254,42 +254,42 @@ struct AIVoiceView: View {
                 transcriptCard(transcript)
             }
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Image(systemName: "questionmark.circle.fill")
+                    Image(systemName: "info.circle.fill")
                         .foregroundStyle(MoneyMindTheme.warning)
-                    Text("توضيح مطلوب")
-                        .font(.system(size: 15, weight: .bold))
+                    Text("أكمل المبلغ أو عدّل العملية مباشرة بالأسفل")
+                        .font(.system(size: 14.5, weight: .bold))
                         .foregroundStyle(MoneyMindTheme.textPrimary)
                 }
 
-                Text(viewModel.currentSession?.clarificationQuestion ?? "كم كان المبلغ بالضبط؟")
-                    .font(.system(size: 14.5))
-                    .foregroundStyle(MoneyMindTheme.textPrimary)
+                if let q = viewModel.currentSession?.clarificationQuestion {
+                    Text(q)
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(MoneyMindTheme.textSecondary)
+                }
 
                 HStack(spacing: 8) {
-                    TextField("مثال: 25 ألف دينار", text: $viewModel.clarificationInput)
-                        .padding(12)
+                    TextField("أو اكتب التوضيح هنا (مثال: 25 ألف)", text: $viewModel.clarificationInput)
+                        .padding(11)
                         .background(MoneyMindTheme.secondarySurface)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-                    Button("إرسال") {
+                    Button("تحديث") {
                         Task { await viewModel.submitClarification() }
                     }
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 13.5, weight: .bold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
                     .background(MoneyMindTheme.accent)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-
-                Button("إلغاء والبدء من جديد", role: .destructive) {
-                    Task { await viewModel.cancelCurrentSession() }
-                }
-                .font(.system(size: 13, weight: .medium))
             }
-            .appleCard()
+            .appleCard(cornerRadius: 20, padding: 14)
+
+            // Always show the full editable cards so user can pick مصروف/إيراد, amount, category, description & save right away!
+            reviewCardsAndActions
         }
     }
 
@@ -298,15 +298,24 @@ struct AIVoiceView: View {
             if let transcript = viewModel.currentSession?.transcript {
                 transcriptCard(transcript)
             }
+            reviewCardsAndActions
+        }
+    }
 
+    private var reviewCardsAndActions: some View {
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("العمليات المستخرجة (\(viewModel.editableDrafts.count))")
+                Text("مراجعة وتعديل العمليات (\(viewModel.editableDrafts.count))")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(MoneyMindTheme.textPrimary)
                 Spacer()
-                Text("لن تُحفظ إلا بعد موافقتك")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(MoneyMindTheme.accent)
+                Button {
+                    viewModel.addBlankDraft(currency: appState.settings.defaultCurrency, categories: appState.categories)
+                } label: {
+                    Label("إضافة عملية", systemImage: "plus.circle.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(MoneyMindTheme.accent)
+                }
             }
 
             ForEach(viewModel.editableDrafts) { draft in

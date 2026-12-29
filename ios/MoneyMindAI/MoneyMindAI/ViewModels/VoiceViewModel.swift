@@ -110,6 +110,24 @@ final class VoiceViewModel {
         }
     }
 
+    func addBlankDraft(currency: String, categories: [Category]) {
+        let defaultCat = categories.first(where: { $0.type == .expense })
+        let newDraft = VoiceDraftTransaction(
+            tempId: "draft-\(UUID().uuidString.prefix(6))",
+            type: .expense,
+            amount: nil,
+            currency: currency,
+            categoryId: defaultCat?.id,
+            categoryName: defaultCat?.nameAr ?? "مصروفات أخرى",
+            description: "",
+            merchantName: nil,
+            transactionDate: DateHelpers.toISOString(Date()),
+            confidence: 1.0,
+            matchedMemoryId: nil
+        )
+        editableDrafts.append(newDraft)
+    }
+
     func removeDraft(id: String) {
         editableDrafts.removeAll { $0.id == id }
         if editableDrafts.isEmpty {
@@ -127,6 +145,10 @@ final class VoiceViewModel {
                 errorMessage = "يرجى إدخال مبلغ صحيح لجميع العمليات قبل الحفظ."
                 return
             }
+            let cleanDesc = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
+            let finalDesc = cleanDesc.isEmpty
+                ? (draft.categoryName.isEmpty ? (draft.type == .income ? "إيراد عام" : "مصروف عام") : draft.categoryName)
+                : cleanDesc
             payloads.append(
                 ApprovedDraftItemPayload(
                     type: draft.type,
@@ -134,7 +156,7 @@ final class VoiceViewModel {
                     currency: draft.currency,
                     categoryId: draft.categoryId,
                     categoryName: draft.categoryName,
-                    description: draft.description,
+                    description: finalDesc,
                     merchantName: draft.merchantName,
                     transactionDate: draft.transactionDate,
                     notes: nil,

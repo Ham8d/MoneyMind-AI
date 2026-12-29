@@ -131,29 +131,36 @@ enum IraqiArabicFinancialParser {
     // MARK: - Clause Splitting
 
     private static func splitIntoClauses(_ input: String) -> [String] {
-        // Split on punctuation, Iraqi connectors ("وهمين", "وبعدين"), or "و" before an action verb
-        let verbPattern = #"(?:اشتريت|شريت|دفعت|صرفت|انطيت|سددت|اخذت|أخذت|عبيت|فولت|تغديت|اتغديت|تعشيت|اتعشيت|تريكت|فطرت|شربت|حجزت|استلمت|قبضت|حصلت|اجاني|أجاني|اجتني|أجتني|نزل|حولولي|ربحت)"#
-        let pattern = #"(?:\s*[،,\n؛;]\s*|\s+(?:وبعدين|وهمين|وهم|وكذلك)\s+|\s+و(?="# + verbPattern + #"(?:\s|$)))"#
-
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
-            return [input]
+        // Protect numeric thousand separators (e.g. "25,000", "1,500,000", "٢٥٬٠٠٠") BEFORE splitting on commas
+        var safeInput = ArabicNumberConverter.toWesternDigits(input)
+        // Repeat twice to handle 1,500,000 (multiple commas in one number)
+        for _ in 0..<3 {
+            safeInput = safeInput.replacingOccurrences(of: #"(\d),(\d{3})(?!\d)"#, with: "$1$2", options: .regularExpression)
         }
 
-        let ns = input as NSString
-        let allMatches = regex.matches(in: input, range: NSRange(location: 0, length: ns.length))
+        // Split on Arabic comma, semicolon, newline, non-numeric ASCII comma, Iraqi connectors, or "و" before an action verb
+        let verbPattern = #"(?:سجل|سجلي|اضف|أضف|ضيف|اشتريت|شريت|دفعت|صرفت|انطيت|سددت|اخذت|أخذت|عبيت|فولت|تغديت|اتغديت|تعشيت|اتعشيت|تريكت|فطرت|شربت|حجزت|استلمت|قبضت|حصلت|اجاني|أجاني|اجتني|أجتني|نزل|حولولي|ربحت)"#
+        let pattern = #"(?:\s*[،\n؛;]\s*|(?<!\d)\s*,\s*(?!\d)|\s+(?:وبعدين|وهمين|وهم|وكذلك)\s+|\s+و(?="# + verbPattern + #"(?:\s|$)))"#
+
+        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+            return [safeInput]
+        }
+
+        let ns = safeInput as NSString
+        let allMatches = regex.matches(in: safeInput, range: NSRange(location: 0, length: ns.length))
         var result: [String] = []
         var cursor = 0
 
         for m in allMatches {
             let chunk = ns.substring(with: NSRange(location: cursor, length: m.range.location - cursor))
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            if chunk.count > 2 { result.append(chunk) }
+            if chunk.count > 1 { result.append(chunk) }
             cursor = m.range.location + m.range.length
         }
         let tail = ns.substring(from: cursor).trimmingCharacters(in: .whitespacesAndNewlines)
-        if tail.count > 2 { result.append(tail) }
+        if tail.count > 1 { result.append(tail) }
 
-        return result.isEmpty ? [input] : result
+        return result.isEmpty ? [safeInput] : result
     }
 
     // MARK: - Relative Dates
@@ -447,6 +454,7 @@ enum IraqiArabicFinancialParser {
 
         let stopTokens: Set<String> = [
             // Action verbs & time words
+            "سجل", "سجلي", "اضف", "ضيف", "اكتب", "احفظ", "حط", "خلي",
             "صرفت", "دفعت", "اشتريت", "شريت", "انطيت", "سددت", "حولت", "اخذت", "استلمت", "قبضت", "حصلت", "اجاني", "اجتني", "انطوني", "نزل", "حولولي",
             "اليوم", "امس", "البارحه", "قبل", "يومين", "اسبوع", "اول",
             // Numbers & multipliers & currencies

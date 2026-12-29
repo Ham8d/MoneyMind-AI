@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		E9747238ABFA23555CE2AC40 /* AIAssistantService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37405BB86FBBAA9F832FCA15 /* AIAssistantService.swift */; };
 		58EB0CF00A390B66E3C7835F /* AppleSpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6B7E55E27D8BBC6E09EF9FC /* AppleSpeechRecognizer.swift */; };
+		77B8A2E3842521CD9A59C0AD /* DirectOpenAIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A7ED4431924E970BCB8AA5 /* DirectOpenAIService.swift */; };
 		7137847C4FDED19472C36470 /* FinancialMemoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6346BDC44DC35C89A8EE81BC /* FinancialMemoryService.swift */; };
 		C55E8120B4F029B8A6FEAB5B /* VoiceProcessingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9430A2C7EAF6E0AFC67A6E67 /* VoiceProcessingService.swift */; };
 		E9357BEA2DF6B0884F8B9765 /* VoiceRecordingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30358E1C914B75B3E9E7B3B /* VoiceRecordingService.swift */; };
@@ -83,6 +84,7 @@
 		DAB259DE83DDCB8E05C4558B /* MoneyMindAITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MoneyMindAITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		37405BB86FBBAA9F832FCA15 /* AIAssistantService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIAssistantService.swift"; sourceTree = "<group>"; };
 		B6B7E55E27D8BBC6E09EF9FC /* AppleSpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppleSpeechRecognizer.swift"; sourceTree = "<group>"; };
+		93A7ED4431924E970BCB8AA5 /* DirectOpenAIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DirectOpenAIService.swift"; sourceTree = "<group>"; };
 		6346BDC44DC35C89A8EE81BC /* FinancialMemoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinancialMemoryService.swift"; sourceTree = "<group>"; };
 		9430A2C7EAF6E0AFC67A6E67 /* VoiceProcessingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VoiceProcessingService.swift"; sourceTree = "<group>"; };
 		B30358E1C914B75B3E9E7B3B /* VoiceRecordingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VoiceRecordingService.swift"; sourceTree = "<group>"; };
@@ -183,6 +185,7 @@
 			children = (
 				37405BB86FBBAA9F832FCA15 /* AIAssistantService.swift */,
 				B6B7E55E27D8BBC6E09EF9FC /* AppleSpeechRecognizer.swift */,
+				93A7ED4431924E970BCB8AA5 /* DirectOpenAIService.swift */,
 				6346BDC44DC35C89A8EE81BC /* FinancialMemoryService.swift */,
 				9430A2C7EAF6E0AFC67A6E67 /* VoiceProcessingService.swift */,
 				B30358E1C914B75B3E9E7B3B /* VoiceRecordingService.swift */,
@@ -500,6 +503,7 @@
 			files = (
 				E9747238ABFA23555CE2AC40 /* AIAssistantService.swift in Sources */,
 				58EB0CF00A390B66E3C7835F /* AppleSpeechRecognizer.swift in Sources */,
+				77B8A2E3842521CD9A59C0AD /* DirectOpenAIService.swift in Sources */,
 				7137847C4FDED19472C36470 /* FinancialMemoryService.swift in Sources */,
 				C55E8120B4F029B8A6FEAB5B /* VoiceProcessingService.swift in Sources */,
 				E9357BEA2DF6B0884F8B9765 /* VoiceRecordingService.swift in Sources */,
@@ -616,14 +620,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MoneyMindAI/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mohammedbassem.MoneyMindAI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;
@@ -638,14 +642,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MoneyMindAI/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mohammedbassem.MoneyMindAI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;

@@ -1,13 +1,19 @@
 import SwiftUI
 
-/// Lets the user switch between instant On-Device Mode and Cloud Backend API (PostgreSQL + OpenAI GPT-4o & Whisper)
-/// directly from Settings, with a live `/health` server verification button.
+/// Lets the user either configure a personal OpenAI API key securely in Apple Keychain (for immediate real AI on-device)
+/// OR connect to a deployed Backend API (PostgreSQL + OpenAI). Zero secrets are ever hardcoded in app source code.
 struct AIBackendSettingsView: View {
     @Environment(AppState.self) private var appState
 
     @State private var selectedMode: AppConnectionMode = APIConfig.connectionMode
+    @State private var openAIKeyInput: String = ""
+    @State private var hasSavedOpenAIKey: Bool = DirectOpenAIService.shared.isConfigured
+    @State private var isVerifyingKey = false
+    @State private var keyStatusMessage: String?
+    @State private var isKeyValid = false
+
     @State private var serverURL: String = APIConfig.baseURLString
-    @State private var isTesting = false
+    @State private var isTestingServer = false
     @State private var healthStatus: String?
     @State private var isHealthy = false
 
@@ -19,44 +25,88 @@ struct AIBackendSettingsView: View {
 
     var body: some View {
         Form {
-            Section("محرك الذكاء الاصطناعي") {
+            Section("وضع تشغيل الذكاء الاصطناعي") {
                 Picker("وضع التشغيل", selection: $selectedMode) {
-                    Text("محلي على الجهاز (فوري)").tag(AppConnectionMode.local)
-                    Text("خادم OpenAI + PostgreSQL").tag(AppConnectionMode.remoteServer)
+                    Text("محلي + OpenAI مباشر").tag(AppConnectionMode.local)
+                    Text("خادم Backend + PostgreSQL").tag(AppConnectionMode.remoteServer)
                 }
                 .pickerStyle(.segmented)
-
-                if selectedMode == .local {
-                    Text("يعتمد على محرك الفهم المحلي + Apple Speech بالعراقية بدون الحاجة لسيرفر. لفهم محادثات معقدة جداً بالذكاء الاصطناعي الكامل، فعّل خيار خادم OpenAI + PostgreSQL.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                } else {
-                    Text("يتصل بخادم MoneyMind AI المنشور (مثل Render) حيث يُحفظ مفتاح OPENAI_API_KEY بأمان على السيرفر وتتم معالجة الصوت عبر OpenAI Speech-to-Text + GPT-4o-mini.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(MoneyMindTheme.textSecondary)
-                }
             }
 
-            if selectedMode == .remoteServer {
-                Section("رابط الخادم (HTTPS)") {
+            if selectedMode == .local {
+                Section("مفتاح OpenAI الشخصي (يُحفظ مشفراً في Keychain جهازك)") {
+                    HStack {
+                        Image(systemName: hasSavedOpenAIKey ? "checkmark.seal.fill" : "key.fill")
+                            .foregroundStyle(hasSavedOpenAIKey ? MoneyMindTheme.income : MoneyMindTheme.textTertiary)
+                        Text(hasSavedOpenAIKey ? "OpenAI GPT-4o-mini + Whisper مفعّل ✓" : "غير مفعّل (يعمل بالمحرك المحلي)")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(hasSavedOpenAIKey ? MoneyMindTheme.income : MoneyMindTheme.textSecondary)
+                    }
+
+                    SecureField("الصق مفتاح sk-proj-... هنا", text: $openAIKeyInput)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+
+                    Button {
+                        Task { await verifyAndSaveOpenAIKey() }
+                    } label: {
+                        HStack {
+                            if isVerifyingKey {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "sparkles")
+                            }
+                            Text("فحص وحفظ مفتاح OpenAI في Keychain")
+                                .fontWeight(.semibold)
+                        }
+                    }
+                    .disabled(isVerifyingKey || openAIKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    if hasSavedOpenAIKey {
+                        Button(role: .destructive) {
+                            KeychainManager.shared.clearOpenAIKey()
+                            hasSavedOpenAIKey = false
+                            keyStatusMessage = "تم حذف المفتاح من Keychain الجهاز"
+                            isKeyValid = false
+                        } label: {
+                            Label("حذف المفتاح المحفوظ", systemImage: "trash")
+                        }
+                    }
+
+                    if let keyStatusMessage {
+                        HStack(spacing: 8) {
+                            Image(systemName: isKeyValid ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(isKeyValid ? MoneyMindTheme.income : MoneyMindTheme.expense)
+                            Text(keyStatusMessage)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(isKeyValid ? MoneyMindTheme.income : MoneyMindTheme.expense)
+                        }
+                    }
+
+                    Text("المفتاح يُحفظ فقط داخل Apple Keychain على آيفونك ولا يُرفع لأي خادم أو GitHub. عند تفعيله سيستخدم التطبيق OpenAI Whisper لتحويل كلامك العراقي + GPT-4o-mini لفهم أي جملة بدقة عالية.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(MoneyMindTheme.textSecondary)
+                }
+            } else {
+                Section("رابط خادم Backend API (HTTPS)") {
                     TextField("https://moneymind-ai-backend.onrender.com", text: $serverURL)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
 
                     Button {
-                        Task { await testConnection() }
+                        Task { await testServerConnection() }
                     } label: {
                         HStack {
-                            if isTesting {
+                            if isTestingServer {
                                 ProgressView()
                             } else {
                                 Image(systemName: "antenna.radiowaves.left.and.right")
                             }
-                            Text("فحص الاتصال بالخادم وOpenAI")
+                            Text("فحص الاتصال بالخادم")
                         }
                     }
-                    .disabled(isTesting || serverURL.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(isTestingServer || serverURL.trimmingCharacters(in: .whitespaces).isEmpty)
 
                     if let healthStatus {
                         HStack(spacing: 8) {
@@ -72,36 +122,44 @@ struct AIBackendSettingsView: View {
 
             Section {
                 Button {
-                    Task { await applySettings() }
+                    Task { await applyMode() }
                 } label: {
-                    Text("حفظ وتطبيق الوضع المختار")
+                    Text("حفظ وضع التشغيل")
                         .font(.system(size: 15, weight: .bold))
                         .frame(maxWidth: .infinity)
                         .foregroundStyle(MoneyMindTheme.accent)
                 }
             }
-
-            Section("كيف تنشر خادم OpenAI مجاناً خلال دقيقتين؟") {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("1. ادخل على render.com وسجّل بحساب GitHub.")
-                    Text("2. اختر New → Blueprint وحدّد مستودع MoneyMind-AI.")
-                    Text("3. أدخل مفتاح OPENAI_API_KEY في متغيرات البيئة على السيرفر.")
-                    Text("4. انسخ رابط الـ HTTPS الناتج والصقه في الحقل أعلاه.")
-                }
-                .font(.system(size: 13))
-                .foregroundStyle(MoneyMindTheme.textSecondary)
-                .padding(.vertical, 4)
-            }
         }
-        .navigationTitle("الذكاء الاصطناعي والخادم")
+        .navigationTitle("ربط الذكاء الاصطناعي")
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func testConnection() async {
-        isTesting = true
+    private func verifyAndSaveOpenAIKey() async {
+        let key = openAIKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return }
+
+        isVerifyingKey = true
+        keyStatusMessage = nil
+        defer { isVerifyingKey = false }
+
+        let result = await DirectOpenAIService.shared.verifyAPIKey(key)
+        isKeyValid = result.ok
+        keyStatusMessage = result.message
+
+        if result.ok {
+            KeychainManager.shared.saveOpenAIKey(key)
+            hasSavedOpenAIKey = true
+            openAIKeyInput = ""
+            APIConfig.connectionMode = .local
+        }
+    }
+
+    private func testServerConnection() async {
+        isTestingServer = true
         healthStatus = nil
         isHealthy = false
-        defer { isTesting = false }
+        defer { isTestingServer = false }
 
         let cleaned = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = cleaned.hasSuffix("/") ? String(cleaned.dropLast()) : cleaned
@@ -119,9 +177,9 @@ struct AIBackendSettingsView: View {
                 return
             }
             if let decoded = try? JSONDecoder().decode(HealthResponse.self, from: data) {
-                let aiState = decoded.openAIConfigured == true ? "OpenAI مفعّل ✓" : "مفتاح OPENAI_API_KEY غير مضبوط بعد"
+                let aiState = decoded.openAIConfigured == true ? "OpenAI مفعّل ✓" : "مفتاح OPENAI_API_KEY غير مضبوط"
                 isHealthy = decoded.status == "ok"
-                healthStatus = "متصل بالخادم (\(decoded.database ?? "DB")) • \(aiState)"
+                healthStatus = "متصل (\(decoded.database ?? "DB")) • \(aiState)"
             } else {
                 isHealthy = true
                 healthStatus = "تم الاتصال بالخادم بنجاح"
@@ -131,7 +189,7 @@ struct AIBackendSettingsView: View {
         }
     }
 
-    private func applySettings() async {
+    private func applyMode() async {
         APIConfig.connectionMode = selectedMode
         if selectedMode == .remoteServer {
             APIConfig.baseURLString = serverURL

@@ -17,7 +17,7 @@ struct AIVoiceView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     // Header
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         Text("التسجيل الصوتي الذكي")
                             .font(.system(size: 24, weight: .bold))
                             .foregroundStyle(MoneyMindTheme.textPrimary)
@@ -26,8 +26,28 @@ struct AIVoiceView: View {
                             .font(.system(size: 14.5))
                             .foregroundStyle(MoneyMindTheme.textSecondary)
                             .multilineTextAlignment(.center)
+
+                        NavigationLink {
+                            AIBackendSettingsView()
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: DirectOpenAIService.shared.isConfigured || !APIConfig.isLocalMode ? "sparkles" : "key.fill")
+                                    .font(.system(size: 11.5, weight: .bold))
+                                Text(
+                                    DirectOpenAIService.shared.isConfigured || !APIConfig.isLocalMode
+                                    ? "OpenAI GPT-4o + Whisper مفعّل ✓"
+                                    : "اضغط هنا لإدخال مفتاح OpenAI للذكاء الفائق"
+                                )
+                                .font(.system(size: 12, weight: .semibold))
+                            }
+                            .foregroundStyle(DirectOpenAIService.shared.isConfigured || !APIConfig.isLocalMode ? MoneyMindTheme.income : MoneyMindTheme.accent)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(DirectOpenAIService.shared.isConfigured || !APIConfig.isLocalMode ? MoneyMindTheme.incomeSoft : MoneyMindTheme.accentSoft)
+                            .clipShape(Capsule())
+                        }
                     }
-                    .padding(.top, 12)
+                    .padding(.top, 10)
 
                     // Center Voice Orb (visible in idle / listening / processing)
                     if viewModel.phase == .idle || viewModel.phase == .listening || viewModel.phase == .processing {

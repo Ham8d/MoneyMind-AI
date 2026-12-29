@@ -21,6 +21,29 @@ final class AIAssistantService {
 
     func sendMessage(_ text: String) async throws -> SendAssistantMessageResponse {
         if APIConfig.isLocalMode {
+            if DirectOpenAIService.shared.isConfigured {
+                let context = try await MainActor.run {
+                    try LocalFinanceStore.shared.prepareOpenAIAssistantContext(for: text)
+                }
+                let reply: String
+                if let learned = context.learnedConfirmation {
+                    reply = learned
+                } else {
+                    reply = try await DirectOpenAIService.shared.generateAssistantReply(
+                        question: text,
+                        metrics: context.metrics,
+                        topCategories: context.topCategories,
+                        recentHistory: context.recentHistory
+                    )
+                }
+                return try await MainActor.run {
+                    try LocalFinanceStore.shared.saveExternalAssistantExchange(
+                        question: text,
+                        reply: reply,
+                        metrics: context.metrics
+                    )
+                }
+            }
             return try await MainActor.run { try LocalFinanceStore.shared.sendAssistantMessage(text) }
         }
         return try await APIClient.shared.request(

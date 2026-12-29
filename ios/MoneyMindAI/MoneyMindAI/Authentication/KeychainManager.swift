@@ -9,6 +9,7 @@ final class KeychainManager {
     private let service = "com.moneymind.ai.keychain"
     private let accessTokenKey = "access_token"
     private let refreshTokenKey = "refresh_token"
+    private let openAIAPIKeyAccount = "user_openai_api_key"
 
     private init() {}
 
@@ -28,6 +29,24 @@ final class KeychainManager {
     func clearTokens() {
         delete(forKey: accessTokenKey)
         delete(forKey: refreshTokenKey)
+    }
+
+    func saveOpenAIKey(_ apiKey: String) {
+        let trimmed = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            delete(forKey: openAIAPIKeyAccount)
+        } else {
+            save(trimmed, forKey: openAIAPIKeyAccount)
+        }
+    }
+
+    func getOpenAIKey() -> String? {
+        let val = read(forKey: openAIAPIKeyAccount)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (val?.isEmpty == false) ? val : nil
+    }
+
+    func clearOpenAIKey() {
+        delete(forKey: openAIAPIKeyAccount)
     }
 
     private func save(_ value: String, forKey key: String) {

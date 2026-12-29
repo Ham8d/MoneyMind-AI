@@ -515,6 +515,97 @@ final class LocalFinanceStore {
         return ConfirmVoiceSessionResponse(sessionId: sessionId, savedTransactions: saved, learnedMemoriesCount: learnedCount)
     }
 
+    func storeExternalVoiceSession(
+        transcript: String,
+        drafts: [VoiceDraftTransaction],
+        needsClarification: Bool,
+        clarificationQuestion: String?,
+        durationSeconds: Double?
+    ) throws -> VoiceSession {
+        let idx = try activeAccountIndex()
+        let session = VoiceSession(
+            id: UUID().uuidString,
+            transcript: transcript.trimmingCharacters(in: .whitespacesAndNewlines),
+            languageDetected: "ar",
+            drafts: drafts,
+            needsClarification: needsClarification,
+            clarificationQuestion: clarificationQuestion,
+            status: needsClarification ? "needs_clarification" : "pending_review",
+            durationSeconds: durationSeconds,
+            createdAt: DateHelpers.toISOString(Date()),
+            confirmedAt: nil
+        )
+        db.accounts[idx].voiceSessions.insert(session, at: 0)
+        saveToDisk()
+        return session
+    }
+
+    func fetchVoiceSessionTranscript(sessionId: String) throws -> String {
+        let idx = try activeAccountIndex()
+        guard let existing = db.accounts[idx].voiceSessions.first(where: { $0.id == sessionId }) else {
+            throw APIError.serverError(statusCode: 404, code: "NOT_FOUND", message: "الجلسة الصوتية غير موجودة")
+        }
+        return existing.transcript
+    }
+
+    func updateExternalVoiceSession(
+        sessionId: String,
+        transcript: String,
+        drafts: [VoiceDraftTransaction],
+        needsClarification: Bool,
+        clarificationQuestion: String?
+    ) throws -> VoiceSession {
+        let idx = try activeAccountIndex()
+        guard let sIdx = db.accounts[idx].voiceSessions.firstIndex(where: { $0.id == sessionId }) else {
+            throw APIError.serverError(statusCode: 404, code: "NOT_FOUND", message: "الجلسة الصوتية غير موجودة")
+        }
+        let old = db.accounts[idx].voiceSessions[sIdx]
+        let updated = VoiceSession(
+            id: old.id,
+            transcript: transcript,
+            languageDetected: "ar",
+            drafts: drafts,
+            needsClarification: needsClarification,
+            clarificationQuestion: clarificationQuestion,
+            status: needsClarification ? "needs_clarification" : "pending_review",
+            durationSeconds: old.durationSeconds,
+            createdAt: old.createdAt,
+            confirmedAt: nil
+        )
+        db.accounts[idx].voiceSessions[sIdx] = updated
+        saveToDisk()
+        return updated
+    }
+
+    func prepareOpenAIAssistantContext(for question: String) throws -> (
+        learnedConfirmation: String?,
+        metrics: AssistantComputedMetrics,
+        topCategories: [CategoryBreakdownItem],
+        recentHistory: [AssistantMessage]
+    ) {
+        let idx = try activeAccountIndex()
+        let account = db.accounts[idx]
+        let learned = tryLearnMemory(accountIndex: idx, message: question)
+        let metrics = computeMetrics(for: db.accounts[idx], question: question)
+        let topCats = Self.breakdown(transactions: db.accounts[idx].transactions.filter { $0.type == .expense })
+        return (learned, metrics, topCats, account.messages)
+    }
+
+    func saveExternalAssistantExchange(
+        question: String,
+        reply: String,
+        metrics: AssistantComputedMetrics
+    ) throws -> SendAssistantMessageResponse {
+        let idx = try activeAccountIndex()
+        let now = DateHelpers.toISOString(Date())
+        let userMsg = AssistantMessage(id: UUID().uuidString, role: "user", content: question, computedMetrics: nil, createdAt: now)
+        let assistantMsg = AssistantMessage(id: UUID().uuidString, role: "assistant", content: reply, computedMetrics: metrics, createdAt: DateHelpers.toISOString(Date()))
+        db.accounts[idx].messages.append(userMsg)
+        db.accounts[idx].messages.append(assistantMsg)
+        saveToDisk()
+        return SendAssistantMessageResponse(userMessage: userMsg, assistantMessage: assistantMsg, usedAIModel: "openai-gpt-4o-mini")
+    }
+
     func cancelVoiceSession(sessionId: String) {
         guard let idx = try? activeAccountIndex(),
               let sIdx = db.accounts[idx].voiceSessions.firstIndex(where: { $0.id == sessionId }) else { return }
